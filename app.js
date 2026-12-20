@@ -434,38 +434,40 @@ function hitungNilaiAkhirSiswa(siswaNisn, mapelNama, smtr, agamaSiswa) {
   const tps = getTPForMapel(mapelNama, smtr, agamaSiswa);
   const keyBase = smtr + '_' + mapelNama + '_' + siswaNisn;
   const rec = (appData.nilaiAsesmen && appData.nilaiAsesmen[keyBase]) ? appData.nilaiAsesmen[keyBase] : { tp: {}, asas: '' };
-  if (tps.length === 0) return { nilai: 0, predikat: 'perlu bimbingan', deskripsi: 'Tujuan Pembelajaran belum diinput pada Bank TP.' };
 
   const kktp = getKKTP(mapelNama);
   let nilaiList = []; let sum = 0, count = 0, tuntasCount = 0, weightedSum = 0, totalBobot = 0;
 
-  tps.forEach(t => {
-    const val = parseFloat(rec.tp[t.id]);
+  for (let i = 0; i < 8; i++) {
+    const tpObj = tps[i];
+    const slotKey = tpObj ? tpObj.id : ('slot_' + (i + 1));
+    const val = parseFloat(rec.tp[slotKey]);
     if (!isNaN(val)) {
-      nilaiList.push({ tp: t, val: val }); sum += val; count++;
+      nilaiList.push({ tp: tpObj || { kode: 'TP.' + (i + 1), deskripsi: 'materi pokok ' + (i + 1) }, val: val });
+      sum += val; count++;
       if (val >= kktp.cukupMin) tuntasCount++;
-      const b = (appData.bobotTP && appData.bobotTP[t.id]) ? parseFloat(appData.bobotTP[t.id]) : (100 / tps.length);
+      const b = (appData.bobotTP && appData.bobotTP[slotKey]) ? parseFloat(appData.bobotTP[slotKey]) : 12.5;
       weightedSum += val * b; totalBobot += b;
     }
-  });
+  }
 
-  let skorTP = 0;
-  if (metode === 'rata_rata') skorTP = count > 0 ? (sum / count) : 0;
-  else if (metode === 'pembobotan') skorTP = totalBobot > 0 ? (weightedSum / totalBobot) : 0;
-  else skorTP = tps.length > 0 ? ((tuntasCount / tps.length) * 100) : 0;
+  let nilaiAkhirTP = 0;
+  if (metode === 'rata_rata') nilaiAkhirTP = count > 0 ? (sum / count) : 0;
+  else if (metode === 'pembobotan') nilaiAkhirTP = totalBobot > 0 ? (weightedSum / totalBobot) : 0;
+  else nilaiAkhirTP = count > 0 ? ((tuntasCount / count) * 100) : 0;
 
   const asas = parseFloat(rec.asas);
-  const nilaiAkhir = !isNaN(asas) ? Math.round((skorTP + asas) / 2) : Math.round(skorTP);
+  const nilaiAkhir = !isNaN(asas) ? Math.round((nilaiAkhirTP + asas) / 2) : Math.round(nilaiAkhirTP);
   const predikat = getPredikatKKTP(nilaiAkhir, mapelNama);
 
-  let deskripsi = '-';
+  let deskripsi = 'Belum ada nilai asesmen yang diinput.';
   if (nilaiList.length > 0) {
     nilaiList.sort((a, b) => b.val - a.val);
     const maxItem = nilaiList[0], minItem = nilaiList[nilaiList.length - 1];
     const pMax = getPredikatKKTP(maxItem.val, mapelNama);
     const cleanMax = maxItem.tp.deskripsi.replace(/^peserta didik mampu\s*/i, '');
     deskripsi = 'Menunjukkan penguasaan yang ' + pMax + ' dalam ' + cleanMax.charAt(0).toLowerCase() + cleanMax.slice(1);
-    if (nilaiList.length > 1 && minItem.tp.id !== maxItem.tp.id) {
+    if (nilaiList.length > 1 && minItem.tp.kode !== maxItem.tp.kode) {
       const pMin = getPredikatKKTP(minItem.val, mapelNama);
       const cleanMin = minItem.tp.deskripsi.replace(/^peserta didik mampu\s*/i, '');
       if (pMin === 'perlu bimbingan') deskripsi += ', serta perlu bimbingan dalam ' + cleanMin.charAt(0).toLowerCase() + cleanMin.slice(1);
@@ -473,7 +475,7 @@ function hitungNilaiAkhirSiswa(siswaNisn, mapelNama, smtr, agamaSiswa) {
     }
     deskripsi += '.';
   }
-  return { nilai: nilaiAkhir, predikat, deskripsi };
+  return { nilaiTP: Math.round(nilaiAkhirTP), nilai: nilaiAkhir, predikat, deskripsi };
 }
 
 function renderInputNilai() {
@@ -488,25 +490,32 @@ function renderInputNilai() {
 
   const boxBobot = el('box-bobot-tp'), inpBobot = el('inputs-bobot-tp');
   if (boxBobot && inpBobot) {
-    boxBobot.classList.toggle('hidden', (id.metodeNilai !== 'pembobotan') || tps.length === 0);
+    boxBobot.classList.toggle('hidden', id.metodeNilai !== 'pembobotan');
     inpBobot.innerHTML = '';
-    tps.forEach(t => {
-      const wrap = document.createElement('div'); wrap.style.fontSize = '0.78rem'; wrap.textContent = t.kode + ' (%): ';
-      const inp = document.createElement('input'); inp.type = 'number'; inp.style.width = '60px';
-      inp.value = (appData.bobotTP && appData.bobotTP[t.id]) ? appData.bobotTP[t.id] : Math.round(100 / tps.length);
-      inp.onchange = () => { if (!appData.bobotTP) appData.bobotTP = {}; appData.bobotTP[t.id] = parseFloat(inp.value) || 0; saveToStorage(); renderInputNilai(); };
+    for (let i = 0; i < 8; i++) {
+      const tpObj = tps[i];
+      const slotKey = tpObj ? tpObj.id : ('slot_' + (i + 1));
+      const wrap = document.createElement('div'); wrap.style.fontSize = '0.75rem';
+      wrap.textContent = (tpObj ? tpObj.kode : 'TP.' + (i + 1)) + ' (%): ';
+      const inp = document.createElement('input'); inp.type = 'number'; inp.style.width = '55px';
+      inp.value = (appData.bobotTP && appData.bobotTP[slotKey]) ? appData.bobotTP[slotKey] : 12.5;
+      inp.onchange = () => { if (!appData.bobotTP) appData.bobotTP = {}; appData.bobotTP[slotKey] = parseFloat(inp.value) || 0; saveToStorage(); renderInputNilai(); };
       wrap.appendChild(inp); inpBobot.appendChild(wrap);
-    });
+    }
   }
 
   area.innerHTML = '';
-  if (tps.length === 0) { area.textContent = 'Belum ada Tujuan Pembelajaran (TP) untuk pilihan ini. Silakan isi dulu di menu Perangkat -> Master Bank TP.'; return; }
   const tbl = document.createElement('table');
   const hr = tbl.createTHead().insertRow();
-  ['No', 'Nama Siswa', 'Agama'].concat(tps.map(t => t.kode)).concat(['ASAS', 'Nilai Rapor', 'Predikat']).forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+  const asatHeaders = [];
+  for (let i = 0; i < 8; i++) asatHeaders.push(tps[i] ? tps[i].kode : 'ASAT ' + (i + 1));
+  ['No', 'Nama Siswa', 'Agama'].concat(asatHeaders).concat(['N. Akhir TP', 'ASAS', 'Nilai Rapor', 'Predikat']).forEach(h => {
+    const th = document.createElement('th'); th.textContent = h; hr.appendChild(th);
+  });
+
   const tb = tbl.createTBody();
   const siswaList = isPABP ? appData.siswa.filter(s => (s.agama || 'Islam') === agamaFilter) : appData.siswa;
-  if (siswaList.length === 0) { const r = tb.insertRow(); const c = r.insertCell(); c.colSpan = 6 + tps.length; c.textContent = 'Tidak ada siswa dengan kriteria ini.'; area.appendChild(tbl); return; }
+  if (siswaList.length === 0) { const r = tb.insertRow(); const c = r.insertCell(); c.colSpan = 15; c.textContent = 'Belum ada siswa untuk kriteria ini.'; area.appendChild(tbl); return; }
 
   siswaList.forEach((s, i) => {
     const keyBase = smtr + '_' + m.nama + '_' + s.nisn;
@@ -514,22 +523,28 @@ function renderInputNilai() {
     if (!appData.nilaiAsesmen[keyBase]) appData.nilaiAsesmen[keyBase] = { tp: {}, asas: '' };
     const rec = appData.nilaiAsesmen[keyBase];
     const r = tb.insertRow(); r.insertCell().textContent = i + 1; r.insertCell().textContent = s.nama; r.insertCell().textContent = s.agama || 'Islam';
-    const cHasil = document.createElement('td'); const cPred = document.createElement('td');
+    const cNilTP = document.createElement('td'); const cHasil = document.createElement('td'); const cPred = document.createElement('td');
 
     const refreshRow = () => {
       const res = hitungNilaiAkhirSiswa(s.nisn, m.nama, smtr, s.agama || 'Islam');
-      cHasil.textContent = res.nilai; cHasil.style.fontWeight = '700'; cPred.textContent = res.predikat.toUpperCase();
+      cNilTP.textContent = res.nilaiTP; cNilTP.style.fontWeight = '600';
+      cHasil.textContent = res.nilai; cHasil.style.fontWeight = '700'; cHasil.style.color = '#1d4ed8';
+      cPred.textContent = res.predikat.toUpperCase();
     };
 
-    tps.forEach(t => {
-      const td = r.insertCell(); const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 100; inp.style.width = '58px';
-      inp.value = rec.tp[t.id] !== undefined ? rec.tp[t.id] : '';
-      inp.onchange = () => { rec.tp[t.id] = inp.value; saveToStorage(); refreshRow(); }; td.appendChild(inp);
-    });
+    for (let idx = 0; idx < 8; idx++) {
+      const slotKey = tps[idx] ? tps[idx].id : ('slot_' + (idx + 1));
+      const td = r.insertCell(); const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 100; inp.style.width = '52px';
+      inp.value = rec.tp[slotKey] !== undefined ? rec.tp[slotKey] : '';
+      inp.onchange = () => { rec.tp[slotKey] = inp.value; saveToStorage(); refreshRow(); };
+      td.appendChild(inp);
+    }
 
-    const tdAsas = r.insertCell(); const inpAsas = document.createElement('input'); inpAsas.type = 'number'; inpAsas.min = 0; inpAsas.max = 100; inpAsas.style.width = '58px';
+    r.appendChild(cNilTP);
+    const tdAsas = r.insertCell(); const inpAsas = document.createElement('input'); inpAsas.type = 'number'; inpAsas.min = 0; inpAsas.max = 100; inpAsas.style.width = '54px';
     inpAsas.value = rec.asas !== undefined ? rec.asas : '';
-    inpAsas.onchange = () => { rec.asas = inpAsas.value; saveToStorage(); refreshRow(); }; tdAsas.appendChild(inpAsas);
+    inpAsas.onchange = () => { rec.asas = inpAsas.value; saveToStorage(); refreshRow(); };
+    tdAsas.appendChild(inpAsas);
 
     refreshRow(); r.appendChild(cHasil); r.appendChild(cPred);
   });
