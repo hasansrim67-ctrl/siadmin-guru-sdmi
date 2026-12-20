@@ -486,7 +486,7 @@
   <script>
     let appData = {
       identitas: { jenis: 'SD', sekolah: 'SD Negeri Contoh', npsn: '', alamat: '', kepsek: '', nipKepsek: '', guru: '', nipGuru: '', kelas: 'Kelas 4', fase: 'Fase B', tapel: '2026/2027', semester: '1', metodeNilai: 'rata_rata' },
-      mapel: [], siswa: []
+      mapel: [], siswa: [], kaldik: [], tpList: [], kktpMap: {}
     };
 
     const templates = {
@@ -535,12 +535,15 @@
     const el = id => document.getElementById(id);
 
     function initApp() {
-      try { const s = localStorage.getItem('siadmin_sdmi_data'); if (s) appData = JSON.parse(s); } catch (e) {}
+      try {
+        const s = localStorage.getItem('siadmin_sdmi_data');
+        if (s) appData = Object.assign(appData, JSON.parse(s));
+      } catch (e) {}
       if (!appData.mapel || !appData.mapel.length) {
         appData.mapel = JSON.parse(JSON.stringify(templates.SD));
         localStorage.setItem('siadmin_sdmi_data', JSON.stringify(appData));
       }
-      populateIdentitasForm(); renderMapel(); renderSiswa(); updateDashboard();
+      populateIdentitasForm(); renderMapel(); renderSiswa(); updateDashboard(); initPerangkat();
     }
 
     function saveToStorage() { localStorage.setItem('siadmin_sdmi_data', JSON.stringify(appData)); updateDashboard(); }
@@ -558,6 +561,7 @@
       if (el('tab-' + tabName)) el('tab-' + tabName).classList.remove('hidden');
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('tab-active'));
       if (el('btn-' + tabName)) el('btn-' + tabName).classList.add('tab-active');
+      if (tabName === 'perangkat') syncMapelDropdowns();
     }
 
     function autoSetFase() {
@@ -586,12 +590,13 @@
       saveToStorage();
       showToast('Identitas & kebijakan penilaian berhasil disimpan!');
     }
-    function applyTemplate(type) {
+
+        function applyTemplate(type) {
       if (confirm('Ganti daftar mata pelajaran dengan Template ' + type + '?')) {
         appData.mapel = JSON.parse(JSON.stringify(templates[type]));
         appData.identitas.jenis = type;
         if (el('in-jenis')) el('in-jenis').value = type;
-        saveToStorage(); renderMapel();
+        saveToStorage(); renderMapel(); syncMapelDropdowns();
         showToast('Template ' + type + ' berhasil diterapkan!');
       }
     }
@@ -604,7 +609,7 @@
       if (!nama) { alert('Nama mata pelajaran tidak boleh kosong!'); return; }
       appData.mapel.push({ nama: nama, kode: kode || nama.substring(0, 4).toUpperCase(), kelompok: kelompok, jp: jp });
       el('new-mapel-nama').value = ''; el('new-mapel-kode').value = ''; el('new-mapel-jp').value = '2';
-      saveToStorage(); renderMapel();
+      saveToStorage(); renderMapel(); syncMapelDropdowns();
       showToast('Mata pelajaran baru berhasil ditambahkan!');
     }
 
@@ -618,7 +623,7 @@
         const tr = document.createElement('tr');
         const c1 = tr.insertCell(); c1.textContent = idx + 1;
         const c2 = tr.insertCell(); const inpN = document.createElement('input'); inpN.type = 'text'; inpN.value = m.nama;
-        inpN.onchange = () => { appData.mapel[idx].nama = inpN.value; saveToStorage(); }; c2.appendChild(inpN);
+        inpN.onchange = () => { appData.mapel[idx].nama = inpN.value; saveToStorage(); syncMapelDropdowns(); }; c2.appendChild(inpN);
         const c3 = tr.insertCell(); const inpK = document.createElement('input'); inpK.type = 'text'; inpK.value = m.kode;
         inpK.onchange = () => { appData.mapel[idx].kode = inpK.value.toUpperCase(); saveToStorage(); }; c3.appendChild(inpK);
         const c4 = tr.insertCell(); c4.textContent = m.kelompok;
@@ -626,7 +631,7 @@
         inpJ.onchange = () => { appData.mapel[idx].jp = parseInt(inpJ.value) || 0; saveToStorage(); renderMapel(); }; c5.appendChild(inpJ);
         const c6 = tr.insertCell(); c6.textContent = (m.jp * 36) + ' JP';
         const c7 = tr.insertCell(); const btnD = document.createElement('button'); btnD.type = 'button'; btnD.textContent = 'Hapus';
-        btnD.onclick = () => { if (confirm('Hapus ' + m.nama + '?')) { appData.mapel.splice(idx, 1); saveToStorage(); renderMapel(); } }; c7.appendChild(btnD);
+        btnD.onclick = () => { if (confirm('Hapus ' + m.nama + '?')) { appData.mapel.splice(idx, 1); saveToStorage(); renderMapel(); syncMapelDropdowns(); } }; c7.appendChild(btnD);
         tbody.appendChild(tr);
       });
       if (el('total-jp-minggu')) el('total-jp-minggu').textContent = totalJp + ' JP';
@@ -710,14 +715,13 @@
       r.onload = ev => {
         try {
           const d = JSON.parse(ev.target.result);
-          if (d.identitas && d.mapel && d.siswa) { appData = d; saveToStorage(); populateIdentitasForm(); renderMapel(); renderSiswa(); showToast('Data berhasil dimuat!'); }
+          if (d.identitas && d.mapel && d.siswa) { appData = Object.assign(appData, d); saveToStorage(); populateIdentitasForm(); renderMapel(); renderSiswa(); initPerangkat(); showToast('Data berhasil dimuat!'); }
         } catch (err) { alert('File tidak valid.'); }
       };
       r.readAsText(f);
     }
 
-    // ==================== MODUL TAHAP 2: PERANGKAT PEMBELAJARAN ====================
-    const defaultKaldik = [
+        const defaultKaldik = [
       { smtr: '1', bulan: 'Juli', jml: 3, tdk: 1, ket: 'MPLS & Awal Tahun Ajaran' },
       { smtr: '1', bulan: 'Agustus', jml: 4, tdk: 0, ket: 'HUT RI & Kegiatan Sekolah' },
       { smtr: '1', bulan: 'September', jml: 4, tdk: 1, ket: 'Asesmen Tengah Semester 1' },
@@ -738,23 +742,16 @@
       if (!appData.kaldik || appData.kaldik.length === 0) appData.kaldik = JSON.parse(JSON.stringify(defaultKaldik));
       if (!appData.tpList) appData.tpList = [];
       if (!appData.kktpMap) appData.kktpMap = {};
-      syncMapelDropdowns();
-      renderKaldik();
-      renderBankTP();
-      renderProta();
-      renderPromes();
+      syncMapelDropdowns(); renderKaldik(); renderBankTP(); renderProta(); renderPromes();
     }
 
     function syncMapelDropdowns() {
       ['tp-mapel-select', 'prota-mapel-select', 'promes-mapel-select'].forEach(id => {
-        const sel = el(id);
-        if (!sel) return;
-        const prev = sel.value;
-        sel.innerHTML = '';
+        const sel = el(id); if (!sel) return;
+        const prev = sel.value; sel.innerHTML = '';
         appData.mapel.forEach((m, i) => {
           const opt = document.createElement('option');
-          opt.value = i;
-          opt.textContent = (i + 1) + '. ' + m.nama + ' (' + m.jp + ' JP/Mgg)';
+          opt.value = i; opt.textContent = (i + 1) + '. ' + m.nama + ' (' + m.jp + ' JP/Mgg)';
           sel.appendChild(opt);
         });
         if (prev && appData.mapel[prev]) sel.value = prev;
@@ -766,8 +763,7 @@
       document.querySelectorAll('.sub-perangkat').forEach(x => x.classList.add('hidden'));
       if (el('sub-perangkat-' + sub)) el('sub-perangkat-' + sub).classList.remove('hidden');
       ['kaldik', 'banktp', 'prota', 'promes'].forEach(k => {
-        const b = el('sub-btn-' + k);
-        if (b) b.classList.toggle('tab-active', k === sub);
+        const b = el('sub-btn-' + k); if (b) b.classList.toggle('tab-active', k === sub);
       });
       syncMapelDropdowns();
       if (sub === 'kaldik') renderKaldik();
@@ -777,10 +773,8 @@
     }
 
     function renderKaldik() {
-      const tbody = el('tbody-kaldik');
-      if (!tbody) return;
-      tbody.innerHTML = '';
-      let ef1 = 0, ef2 = 0;
+      const tbody = el('tbody-kaldik'); if (!tbody) return;
+      tbody.innerHTML = ''; let ef1 = 0, ef2 = 0;
       appData.kaldik.forEach((row, idx) => {
         const ef = Math.max(0, (parseInt(row.jml) || 0) - (parseInt(row.tdk) || 0));
         if (row.smtr === '1') ef1 += ef; else ef2 += ef;
@@ -791,7 +785,7 @@
         iJml.onchange = () => { appData.kaldik[idx].jml = parseInt(iJml.value) || 0; saveToStorage(); renderKaldik(); }; cJml.appendChild(iJml);
         const cTdk = tr.insertCell(); const iTdk = document.createElement('input'); iTdk.type = 'number'; iTdk.value = row.tdk; iTdk.style.width = '65px';
         iTdk.onchange = () => { appData.kaldik[idx].tdk = parseInt(iTdk.value) || 0; saveToStorage(); renderKaldik(); }; cTdk.appendChild(iTdk);
-        const cEf = tr.insertCell(); cEf.innerHTML = '<b>' + ef + ' Mgg</b>';
+        const cEf = tr.insertCell(); const b = document.createElement('b'); b.textContent = ef + ' Mgg'; cEf.appendChild(b);
         const cKet = tr.insertCell(); const iKet = document.createElement('input'); iKet.type = 'text'; iKet.value = row.ket || '';
         iKet.onchange = () => { appData.kaldik[idx].ket = iKet.value; saveToStorage(); }; cKet.appendChild(iKet);
       });
@@ -799,147 +793,124 @@
     }
 
     function saveKKTPMapel() {
-      const mIdx = el('tp-mapel-select').value;
-      const mapelObj = appData.mapel[mIdx];
-      if (!mapelObj) return;
-      appData.kktpMap[mapelObj.nama] = parseInt(el('tp-kktp-input').value) || 75;
-      saveToStorage();
-      showToast('KKTP ' + mapelObj.nama + ' disimpan!');
+      const mIdx = el('tp-mapel-select').value; const m = appData.mapel[mIdx]; if (!m) return;
+      appData.kktpMap[m.nama] = parseInt(el('tp-kktp-input').value) || 75;
+      saveToStorage(); showToast('KKTP ' + m.nama + ' disimpan!');
     }
 
     function addTP() {
-      const mIdx = el('tp-mapel-select').value;
-      const mapelObj = appData.mapel[mIdx];
-      if (!mapelObj) return;
-      const kode = el('new-tp-kode').value.trim() || ('TP.' + (appData.tpList.filter(t => t.mapel === mapelObj.nama).length + 1));
+      const mIdx = el('tp-mapel-select').value; const m = appData.mapel[mIdx]; if (!m) return;
+      const kode = el('new-tp-kode').value.trim() || ('TP.' + (appData.tpList.filter(t => t.mapel === m.nama).length + 1));
       const deskripsi = el('new-tp-deskripsi').value.trim();
       const smtr = el('new-tp-semester').value;
       const jp = parseInt(el('new-tp-jp').value) || 6;
       if (!deskripsi) { alert('Rumusan Tujuan Pembelajaran tidak boleh kosong!'); return; }
-      appData.tpList.push({ id: Date.now(), mapel: mapelObj.nama, kode, deskripsi, smtr, jp });
+      appData.tpList.push({ id: Date.now(), mapel: m.nama, kode, deskripsi, smtr, jp });
       el('new-tp-kode').value = ''; el('new-tp-deskripsi').value = '';
-      saveToStorage(); renderBankTP();
-      showToast('Tujuan Pembelajaran berhasil ditambahkan!');
+      saveToStorage(); renderBankTP(); showToast('Tujuan Pembelajaran berhasil ditambahkan!');
     }
 
     function renderBankTP() {
-      const mIdx = el('tp-mapel-select')?.value;
-      const mapelObj = appData.mapel[mIdx];
-      const tbody = el('tbody-banktp');
-      if (!tbody || !mapelObj) return;
-      el('tp-kktp-input').value = appData.kktpMap[mapelObj.nama] || 75;
+      const mIdx = el('tp-mapel-select')?.value; const m = appData.mapel[mIdx]; const tbody = el('tbody-banktp');
+      if (!tbody || !m) return;
+      el('tp-kktp-input').value = appData.kktpMap[m.nama] || 75;
       tbody.innerHTML = '';
-      const list = appData.tpList.filter(t => t.mapel === mapelObj.nama);
-      if (list.length === 0) {
-        const tr = tbody.insertRow(); const td = tr.insertCell(); td.colSpan = 5; td.style.textAlign = 'center'; td.style.color = '#94a3b8';
-        td.textContent = 'Belum ada TP untuk ' + mapelObj.nama + '. Tambahkan di form atas.';
-        return;
-      }
+      const list = appData.tpList.filter(t => t.mapel === m.nama);
+      if (list.length === 0) { const tr = tbody.insertRow(); const td = tr.insertCell(); td.colSpan = 5; td.textContent = 'Belum ada TP untuk ' + m.nama + '.'; return; }
       list.forEach(t => {
         const tr = tbody.insertRow();
-        tr.insertCell().innerHTML = '<b>' + t.kode + '</b>';
+        tr.insertCell().textContent = t.kode;
         tr.insertCell().textContent = t.deskripsi;
         tr.insertCell().textContent = 'Semester ' + t.smtr;
         tr.insertCell().textContent = t.jp + ' JP';
-        const act = tr.insertCell();
-        const bDel = document.createElement('button'); bDel.type = 'button'; bDel.textContent = 'Hapus';
+        const act = tr.insertCell(); const bDel = document.createElement('button'); bDel.type = 'button'; bDel.textContent = 'Hapus';
         bDel.onclick = () => { appData.tpList = appData.tpList.filter(x => x.id !== t.id); saveToStorage(); renderBankTP(); };
         act.appendChild(bDel);
       });
     }
 
     function renderProta() {
-      const area = el('area-cetak-prota');
-      const mIdx = el('prota-mapel-select')?.value;
-      const mapelObj = appData.mapel[mIdx];
-      if (!area || !mapelObj) return;
-      const list = appData.tpList.filter(t => t.mapel === mapelObj.nama);
-      let totalJp = 0;
-      let rows = list.map((t, i) => {
-        totalJp += (parseInt(t.jp) || 0);
-        return `<tr><td>${i + 1}</td><td>${t.kode}</td><td>${t.deskripsi}</td><td>Semester ${t.smtr}</td><td>${t.jp} JP</td></tr>`;
-      }).join('');
-      if (!rows) rows = '<tr><td colspan="5" style="text-align:center;">Belum ada TP pada mata pelajaran ini. Isi di menu Bank TP.</td></tr>';
-      area.innerHTML = `<table><thead><tr><th>No</th><th>Kode</th><th>Tujuan Pembelajaran (TP)</th><th>Semester</th><th>Alokasi</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#eff6ff;font-weight:700;"><td colspan="4" style="text-align:right;">Total JP Tahunan:</td><td>${totalJp} JP</td></tr></tfoot></table>`;
+      const area = el('area-cetak-prota'); const mIdx = el('prota-mapel-select')?.value; const m = appData.mapel[mIdx];
+      if (!area || !m) return;
+      const list = appData.tpList.filter(t => t.mapel === m.nama);
+      area.innerHTML = '';
+      const tbl = document.createElement('table');
+      const thead = tbl.createTHead(); const hr = thead.insertRow();
+      ['No', 'Kode', 'Tujuan Pembelajaran (TP)', 'Semester', 'Alokasi JP'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+      const tb = tbl.createTBody(); let tot = 0;
+      if (list.length === 0) { const r = tb.insertRow(); const c = r.insertCell(); c.colSpan = 5; c.textContent = 'Belum ada TP pada mata pelajaran ini.'; }
+      list.forEach((t, i) => {
+        tot += (parseInt(t.jp) || 0);
+        const r = tb.insertRow();
+        r.insertCell().textContent = i + 1; r.insertCell().textContent = t.kode; r.insertCell().textContent = t.deskripsi;
+        r.insertCell().textContent = 'Semester ' + t.smtr; r.insertCell().textContent = t.jp + ' JP';
+      });
+      const tf = tbl.createTFoot(); const fr = tf.insertRow();
+      const fc1 = fr.insertCell(); fc1.colSpan = 4; fc1.style.textAlign = 'right'; fc1.textContent = 'Total Alokasi Tahunan:';
+      const fc2 = fr.insertCell(); fc2.textContent = tot + ' JP';
+      area.appendChild(tbl);
     }
 
     function renderPromes() {
-      const area = el('area-cetak-promes');
-      const mIdx = el('promes-mapel-select')?.value;
-      const smtr = el('promes-smtr-select')?.value || '1';
-      const mapelObj = appData.mapel[mIdx];
-      if (!area || !mapelObj) return;
-      const bulanList = smtr === '1' ? ['Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'] : ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni'];
-      const list = appData.tpList.filter(t => t.mapel === mapelObj.nama && t.smtr === smtr);
-      let rows = list.map((t, i) => {
-        const bCols = bulanList.map((_, bi) => `<td style="text-align:center;">${(i % 6 === bi) ? '✔' : ''}</td>`).join('');
-        return `<tr><td>${i + 1}</td><td>${t.kode}</td><td>${t.deskripsi}</td><td>${t.jp} JP</td>${bCols}</tr>`;
-      }).join('');
-      if (!rows) rows = `<tr><td colspan="10" style="text-align:center;">Belum ada TP Semester ${smtr} untuk ${mapelObj.nama}.</td></tr>`;
-      const thBulan = bulanList.map(b => `<th style="text-align:center;">${b.substring(0, 3)}</th>`).join('');
-      area.innerHTML = `<table><thead><tr><th>No</th><th>Kode</th><th>Tujuan Pembelajaran (Semester ${smtr})</th><th>JP</th>${thBulan}</tr></thead><tbody>${rows}</tbody></table>`;
+      const area = el('area-cetak-promes'); const mIdx = el('promes-mapel-select')?.value; const smtr = el('promes-smtr-select')?.value || '1';
+      const m = appData.mapel[mIdx]; if (!area || !m) return;
+      const bln = smtr === '1' ? ['Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'] : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'];
+      const list = appData.tpList.filter(t => t.mapel === m.nama && t.smtr === smtr);
+      area.innerHTML = '';
+      const tbl = document.createElement('table');
+      const thead = tbl.createTHead(); const hr = thead.insertRow();
+      ['No', 'Kode', 'Tujuan Pembelajaran (Smtr ' + smtr + ')', 'JP'].concat(bln).forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+      const tb = tbl.createTBody();
+      if (list.length === 0) { const r = tb.insertRow(); const c = r.insertCell(); c.colSpan = 10; c.textContent = 'Belum ada TP Semester ' + smtr + ' untuk ' + m.nama + '.'; }
+      list.forEach((t, i) => {
+        const r = tb.insertRow();
+        r.insertCell().textContent = i + 1; r.insertCell().textContent = t.kode; r.insertCell().textContent = t.deskripsi; r.insertCell().textContent = t.jp + ' JP';
+        bln.forEach((_, bi) => { const c = r.insertCell(); c.style.textAlign = 'center'; c.textContent = (i % 6 === bi) ? '✔' : ''; });
+      });
+      area.appendChild(tbl);
     }
-
     function buildPerangkatPrintHTML() {
       const id = appData.identitas || {};
-      const judulMap = { kaldik: 'KALENDER PENDIDIKAN & MINGGU EFEKTIF', banktp: 'DAFTAR TUJUAN PEMBELAJARAN (TP) & KKTP', prota: 'PROGRAM TAHUNAN (PROTA)', promes: 'PROGRAM SEMESTER (PROMES)' };
-      let isiTabel = '';
-      if (activeSubPerangkat === 'kaldik') isiTabel = el('sub-perangkat-kaldik').querySelector('table').outerHTML;
-      else if (activeSubPerangkat === 'banktp') isiTabel = el('sub-perangkat-banktp').querySelector('table').outerHTML;
-      else if (activeSubPerangkat === 'prota') isiTabel = el('area-cetak-prota').innerHTML;
-      else isiTabel = el('area-cetak-promes').innerHTML;
-
-      return `<html><head><title>${judulMap[activeSubPerangkat]}</title><style>
-        @page { size: 215mm 330mm; margin: 15mm; }
-        body { font-family: Arial, sans-serif; font-size: 11pt; color: #000; }
-        h2, h3 { text-align: center; margin: 2px 0; }
-    function buildPerangkatPrintHTML() {
-      const id = appData.identitas || {};
-      const judulMap = {
-        kaldik: 'KALENDER PENDIDIKAN & MINGGU EFEKTIF',
-        banktp: 'DAFTAR TUJUAN PEMBELAJARAN (TP) & KKTP',
-        prota: 'PROGRAM TAHUNAN (PROTA)',
-        promes: 'PROGRAM SEMESTER (PROMES)'
-      };
-      let isiTabel = '';
-      if (activeSubPerangkat === 'kaldik') isiTabel = el('sub-perangkat-kaldik').querySelector('table').outerHTML;
-      else if (activeSubPerangkat === 'banktp') isiTabel = el('sub-perangkat-banktp').querySelector('table').outerHTML;
-      else if (activeSubPerangkat === 'prota') isiTabel = el('area-cetak-prota').innerHTML;
-      else isiTabel = el('area-cetak-promes').innerHTML;
-
+      const judul = { kaldik: 'KALENDER PENDIDIKAN & MINGGU EFEKTIF', banktp: 'DAFTAR TUJUAN PEMBELAJARAN & KKTP', prota: 'PROGRAM TAHUNAN (PROTA)', promes: 'PROGRAM SEMESTER (PROMES)' }[activeSubPerangkat];
+      let isi = '';
+      if (activeSubPerangkat === 'kaldik') isi = el('sub-perangkat-kaldik').querySelector('table').outerHTML;
+      else if (activeSubPerangkat === 'banktp') isi = el('sub-perangkat-banktp').querySelector('table').outerHTML;
+      else if (activeSubPerangkat === 'prota') isi = el('area-cetak-prota').innerHTML;
+      else isi = el('area-cetak-promes').innerHTML;
       const kota = id.alamat ? id.alamat.split(',')[0] : 'Tidore Kepulauan';
+      const lt = String.fromCharCode(60);
+      const gt = String.fromCharCode(62);
+      const css = '@page{size:215mm 330mm;margin:15mm;}body{font-family:Arial,sans-serif;font-size:11pt;}h2,h3{text-align:center;margin:2px 0;}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:10pt;}th,td{border:1px solid #000;padding:6px;}th{background:#e2e8f0;}input{border:none;background:transparent;width:100%;}button{display:none;}.ttd{width:100%;margin-top:30px;display:flex;justify-content:space-between;}';
       return [
-        '<html><head><title>' + judulMap[activeSubPerangkat] + '</title>',
-        '<style>@page{size:215mm 330mm;margin:15mm;}body{font-family:Arial,sans-serif;font-size:11pt;color:#000;}h2,h3{text-align:center;margin:2px 0;}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:10pt;}th,td{border:1px solid #000;padding:6px;text-align:left;}th{background:#e2e8f0;}input{border:none;background:transparent;font-size:10pt;width:100%;}button{display:none;}.ttd{width:100%;margin-top:30px;display:flex;justify-content:space-between;font-size:10pt;}</style>',
-        '</head><body>',
-        '<h2>' + judulMap[activeSubPerangkat] + '</h2>',
-        '<h3>' + (id.sekolah || 'SATUAN PENDIDIKAN').toUpperCase() + '</h3>',
-        '<p style="margin:12px 0;font-size:10pt;">Kelas / Fase: <b>' + (id.kelas || '-') + ' (' + (id.fase || '-') + ')</b> | Tahun Ajaran: <b>' + (id.tapel || '-') + '</b> | Semester: <b>' + (id.semester || '1') + '</b></p>',
-        isiTabel,
-        '<div class="ttd"><div>Mengetahui,<br>Kepala Sekolah/Madrasah<br><br><br><br><b>' + (id.kepsek || '....................................') + '</b><br>NIP. ' + (id.nipKepsek || '-') + '</div>',
-        '<div>' + kota + ', 2026<br>Guru Kelas<br><br><br><br><b>' + (id.guru || '....................................') + '</b><br>NIP. ' + (id.nipGuru || '-') + '</div></div>',
-        '</body></html>'
+        lt, 'html', gt, lt, 'head', gt, lt, 'title', gt, judul, lt, '/title', gt, lt, 'style', gt, css, lt, '/style', gt, lt, '/head', gt, lt, 'body', gt,
+        lt, 'h2', gt, judul, lt, '/h2', gt,
+        lt, 'h3', gt, (id.sekolah || 'SATUAN PENDIDIKAN').toUpperCase(), lt, '/h3', gt,
+        lt, 'p style="margin:12px 0;font-size:10pt;"', gt, 'Kelas/Fase: ', lt, 'b', gt, (id.kelas || '-'), ' (', (id.fase || '-'), ')', lt, '/b', gt, ' | TA: ', lt, 'b', gt, (id.tapel || '-'), lt, '/b', gt, ' | Semester: ', lt, 'b', gt, (id.semester || '1'), lt, '/b', gt, lt, '/p', gt,
+        isi,
+        lt, 'div class="ttd"', gt,
+        lt, 'div', gt, 'Mengetahui,', lt, 'br', gt, 'Kepala Sekolah/Madrasah', lt, 'br', gt, lt, 'br', gt, lt, 'br', gt, lt, 'br', gt, lt, 'b', gt, (id.kepsek || '...........................'), lt, '/b', gt, lt, 'br', gt, 'NIP. ', (id.nipKepsek || '-'), lt, '/div', gt,
+        lt, 'div', gt, kota, ', 2026', lt, 'br', gt, 'Guru Kelas', lt, 'br', gt, lt, 'br', gt, lt, 'br', gt, lt, 'br', gt, lt, 'b', gt, (id.guru || '...........................'), lt, '/b', gt, lt, 'br', gt, 'NIP. ', (id.nipGuru || '-'), lt, '/div', gt,
+        lt, '/div', gt, lt, '/body', gt, lt, '/html', gt
       ].join('');
     }
 
     function printPerangkatF4() {
-      const win = window.open('', '_blank');
-      win.document.write(buildPerangkatPrintHTML());
-      win.document.close();
-      setTimeout(() => { win.print(); }, 400);
+      const w = window.open('', '_blank');
+      w.document.write(buildPerangkatPrintHTML());
+      w.document.close();
+      setTimeout(() => w.print(), 400);
     }
 
     function exportPerangkatWord() {
-      const html = buildPerangkatPrintHTML();
-      const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+      const b = new Blob(['\ufeff', buildPerangkatPrintHTML()], { type: 'application/msword' });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = URL.createObjectURL(b);
       a.download = 'Perangkat_' + activeSubPerangkat + '_F4.doc';
       document.body.appendChild(a); a.click(); a.remove();
-      showToast('Dokumen Word ukuran F4 berhasil diunduh!');
+      showToast('Dokumen Word F4 berhasil diunduh!');
     }
 
-    window.addEventListener('DOMContentLoaded', () => { initApp(); initPerangkat(); });
+    window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
 </html>
