@@ -779,18 +779,6 @@
       pushItem('SDIT', kelas, mapel, 'Umum', smtr, jp, deskripsi);
     }
   });
-    const [jenjang, kelas, mapel, agama, smtr, jp, deskripsi] = r;
-    pushItem(jenjang, kelas, mapel, agama, smtr, jp, deskripsi);
-    // Otomatis gandakan mapel umum SD ke jenjang MI dan SDIT
-    if (jenjang === 'SD' && agama === 'Umum') {
-      pushItem('MI', kelas, mapel, 'Umum', smtr, jp, deskripsi);
-      pushItem('SDIT', kelas, mapel, 'Umum', smtr, jp, deskripsi);
-    }
-    // Otomatis gandakan rumpun agama MI ke jenjang SDIT
-    if (jenjang === 'MI') {
-      pushItem('SDIT', kelas, mapel, 'Umum', smtr, jp, deskripsi);
-    }
-  });
 
   window.defaultMasterTP = list;
 })();
