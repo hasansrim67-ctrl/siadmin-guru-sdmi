@@ -731,8 +731,8 @@
     ["SD","Kelas 6","Muatan Lokal","Umum","1",12,"Murid dapat menyebutkan aturan adat masyarakat, menghindari kenakalan remaja, serta nilai luhur permainan Coka Iba dan Dalagau"],
     ["SD","Kelas 6","Muatan Lokal","Umum","2",12,"Murid dapat bermain drama, berpidato, melaporkan isi buku, dan menulis surat pribadi/resmi berbahasa daerah"],
     ["SD","Kelas 6","Muatan Lokal","Umum","2",12,"Murid mampu menulis khat Al-Qur'an sesuai bentuk huruf, melafalkan qalqalah sughra/kubra, serta menghafal QS. Ad-Dhuha (BTQ)"],
-    ["SD","Kelas 6","Muatan Lokal","Umum","2",12,"Murid mengenal cerita rakyat Jafalaba Jafaori, lagu daerah Kabata Juanga dan Saro-Saro, serta upacara adat Pala Goya dan Salai"]
-  ];
+    ["SD","Kelas 6","Muatan Lokal","Umum","2",12,"Murid mengenal cerita rakyat Jafalaba Jafaori, lagu daerah Kabata Juanga dan Saro-Saro, serta upacara adat Pala Goya dan Salai"],
+  
 
     // KODING DAN KECERDASAN ARTIFISIAL / KKA (KELAS 5-6) [CP 046/H/KR/2025]
   ["SD","Kelas 5","Koding dan Kecerdasan Artifisial (KKA)","Umum","1",9,"Murid mampu memahami konsep berpikir komputasional (dekomposisi, pengenalan pola, abstraksi, dan algoritma) dalam menyelesaikan masalah sehari-hari"],
@@ -743,8 +743,8 @@
   ["SD","Kelas 6","Koding dan Kecerdasan Artifisial (KKA)","Umum","1",18,"Murid mampu merancang dan menguji program interaktif sederhana (animasi atau permainan edukatif) menggunakan pemrograman berbasis blok"],
   ["SD","Kelas 6","Koding dan Kecerdasan Artifisial (KKA)","Umum","1",18,"Murid mampu mengidentifikasi dan memperbaiki kesalahan logika (debugging) pada rangkaian kode sederhana"],
   ["SD","Kelas 6","Koding dan Kecerdasan Artifisial (KKA)","Umum","2",18,"Murid mampu melatih model kecerdasan artifisial sederhana (pengenalan gambar/suara) serta memahami cara kerja data latih"],
-  ["SD","Kelas 6","Koding dan Kecerdasan Artifisial (KKA)","Umum","2",18,"Murid mampu menganalisis dampak positif, risiko bias, dan etika pemanfaatan kecerdasan artifisial dalam kehidupan sehari-hari"],
-
+  ["SD","Kelas 6","Koding dan Kecerdasan Artifisial (KKA)","Umum","2",18,"Murid mampu menganalisis dampak positif, risiko bias, dan etika pemanfaatan kecerdasan artifisial dalam kehidupan sehari-hari"]
+];
   const list = [];
   let seq = 1;
   const counterMap = {};
