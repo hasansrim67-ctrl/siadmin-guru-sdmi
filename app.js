@@ -362,21 +362,43 @@ function getPerangkatPrintTitle() {
   return 'PROGRAM SEMESTER (PROMES) ' + smtr + ' ' + (m ? m.nama.toUpperCase() : '') + ' (' + kls.toUpperCase() + ')';
 }
 
+function openPrintWindow(judul, isiHTML) {
+  const id = appData.identitas || {};
+  const kota = id.alamat ? id.alamat.split(',')[0] : 'Tidore Kepulauan';
+  const lt = String.fromCharCode(60); const gt = String.fromCharCode(62);
+  const css = '@page{size:215mm 330mm;margin:14mm;}body{font-family:Arial,sans-serif;font-size:10.5pt;color:#000;}h2,h3{text-align:center;margin:2px 0;}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:9.5pt;}th,td{border:1px solid #000;padding:5px;}th{background:#e2e8f0;}input,select{border:none;background:transparent;width:100%;appearance:none;}button{display:none;}.ttd{width:100%;margin-top:25px;display:flex;justify-content:space-between;font-size:10pt;}';
+  return [
+    lt, '!DOCTYPE html', gt, lt, 'html', gt, lt, 'head', gt, lt, 'title', gt, judul, lt, '/title', gt, lt, 'style', gt, css, lt, '/style', gt, lt, '/head', gt, lt, 'body', gt,
+    lt, 'h2', gt, judul, lt, '/h2', gt, lt, 'h3', gt, (id.sekolah || 'SATUAN PENDIDIKAN').toUpperCase(), lt, '/h3', gt,
+    lt, 'p style="margin:10px 0;font-size:9.5pt;"', gt, 'Kelas/Fase: ', lt, 'b', gt, (id.kelas || '-'), ' (', (id.fase || '-'), ')', lt, '/b', gt, ' | TA: ', lt, 'b', gt, (id.tapel || '-'), lt, '/b', gt, ' | Semester: ', lt, 'b', gt, (id.semester || '1'), lt, '/b', gt, lt, '/p', gt,
+    isiHTML,
+    lt, 'div class="ttd"', gt,
+    lt, 'div', gt, 'Mengetahui,', lt, 'br', gt, 'Kepala Sekolah/Madrasah', lt, 'br', gt, lt, 'br', gt, lt, 'br', gt, lt, 'br', gt, lt, 'b', gt, (id.kepsek || '...........................'), lt, '/b', gt, lt, 'br', gt, 'NIP. ', (id.nipKepsek || '-'), lt, '/div', gt,
+    lt, 'div', gt, kota, ', 2026', lt, 'br', gt, 'Guru Kelas', lt, 'br', gt, lt, 'br', gt, lt, 'br', gt, lt, 'br', gt, lt, 'b', gt, (id.guru || '...........................'), lt, '/b', gt, lt, 'br', gt, 'NIP. ', (id.nipGuru || '-'), lt, '/div', gt,
+    lt, '/div', gt, lt, '/body', gt, lt, '/html', gt
+  ].join('');
+}
+
+function getPerangkatIsiCetak() {
+  const sub = window.activeSubPerangkat || 'banktp';
+  if (sub === 'kaldik') return el('sub-perangkat-kaldik')?.querySelector('table')?.outerHTML || '';
+  if (sub === 'banktp') return el('sub-perangkat-banktp')?.querySelector('table')?.outerHTML || '';
+  if (sub === 'prota') return el('area-cetak-prota')?.querySelector('table')?.outerHTML || el('area-cetak-prota')?.innerHTML || '';
+  return el('area-cetak-promes')?.querySelector('table')?.outerHTML || el('area-cetak-promes')?.innerHTML || '';
+}
+
 function printPerangkatF4() {
-  const sub = window.activeSubPerangkat;
   const judul = getPerangkatPrintTitle();
-  let isi = sub === 'kaldik' ? el('sub-perangkat-kaldik').querySelector('table').outerHTML :
-            sub === 'banktp' ? el('sub-perangkat-banktp').querySelector('table').outerHTML :
-            sub === 'prota' ? el('area-cetak-prota').querySelector('table').outerHTML : el('area-cetak-promes').querySelector('table').outerHTML;
-  const w = window.open('', '_blank'); w.document.write(openPrintWindow(judul, isi)); w.document.close(); setTimeout(() => w.print(), 400);
+  const isi = getPerangkatIsiCetak();
+  const w = window.open('', '_blank');
+  if (!w) { alert('Izinkan pop-up pada browser untuk mencetak PDF!'); return; }
+  w.document.open(); w.document.write(openPrintWindow(judul, isi)); w.document.close(); w.focus();
+  setTimeout(() => { w.print(); }, 500);
 }
 
 function exportPerangkatWord() {
-  const sub = window.activeSubPerangkat;
   const judul = getPerangkatPrintTitle();
-  let isi = sub === 'kaldik' ? el('sub-perangkat-kaldik').querySelector('table').outerHTML :
-            sub === 'banktp' ? el('sub-perangkat-banktp').querySelector('table').outerHTML :
-            sub === 'prota' ? el('area-cetak-prota').querySelector('table').outerHTML : el('area-cetak-promes').querySelector('table').outerHTML;
+  const isi = getPerangkatIsiCetak();
   const b = new Blob(['\ufeff', openPrintWindow(judul, isi)], { type: 'application/msword' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = judul.replace(/[^a-z0-9]/gi, '_') + '_F4.doc'; document.body.appendChild(a); a.click(); a.remove();
   showToast('Dokumen Word F4 berhasil diunduh!');
