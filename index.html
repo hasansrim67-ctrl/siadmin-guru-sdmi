@@ -361,14 +361,8 @@
 
   <script>
     let appData = {
-      identitas: {
-        jenis: 'SD', sekolah: 'SD Negeri Contoh', npsn: '', alamat: '',
-        kepsek: '', nipKepsek: '', guru: '', nipGuru: '',
-        kelas: 'Kelas 5', fase: 'Fase C', tapel: '2026/2027',
-        semester: '1', metodeNilai: 'rata_rata'
-      },
-      mapel: [],
-      siswa: []
+      identitas: { jenis: 'SD', sekolah: 'SD Negeri Contoh', npsn: '', alamat: '', kepsek: '', nipKepsek: '', guru: '', nipGuru: '', kelas: 'Kelas 4', fase: 'Fase B', tapel: '2026/2027', semester: '1', metodeNilai: 'rata_rata' },
+      mapel: [], siswa: []
     };
 
     const templates = {
@@ -384,18 +378,18 @@
         { nama: 'Muatan Lokal', kode: 'MULOK', kelompok: 'Mulok', jp: 2 }
       ],
       MI: [
-        { nama: "Al-Qur'an Hadis", kode: 'QH', kelompok: 'Agama', jp: 2 },
-        { nama: 'Akidah Akhlak', kode: 'AA', kelompok: 'Agama', jp: 2 },
-        { nama: 'Fikih', kode: 'FQH', kelompok: 'Agama', jp: 2 },
-        { nama: 'Sejarah Kebudayaan Islam (SKI)', kode: 'SKI', kelompok: 'Agama', jp: 2 },
-        { nama: 'Bahasa Arab', kode: 'B.ARB', kelompok: 'Agama', jp: 2 },
-        { nama: 'Pendidikan Pancasila', kode: 'PPKn', kelompok: 'Wajib', jp: 4 },
-        { nama: 'Bahasa Indonesia', kode: 'B.IND', kelompok: 'Wajib', jp: 6 },
-        { nama: 'Matematika', kode: 'MTK', kelompok: 'Wajib', jp: 5 },
-        { nama: 'Ilmu Pengetahuan Alam dan Sosial (IPAS)', kode: 'IPAS', kelompok: 'Wajib', jp: 5 },
-        { nama: 'Pendidikan Jasmani, Olahraga, dan Kesehatan', kode: 'PJOK', kelompok: 'Wajib', jp: 3 },
-        { nama: 'Seni dan Budaya', kode: 'SBdP', kelompok: 'Wajib', jp: 3 },
-        { nama: 'Bahasa Inggris', kode: 'B.ING', kelompok: 'Wajib', jp: 2 }
+        { nama: "Al-Qur'an Hadis", kode: 'QH', kelompok: 'Kelompok A (RDM)', jp: 2 },
+        { nama: 'Akidah Akhlak', kode: 'AA', kelompok: 'Kelompok A (RDM)', jp: 2 },
+        { nama: 'Fikih', kode: 'FQH', kelompok: 'Kelompok A (RDM)', jp: 2 },
+        { nama: 'Sejarah Kebudayaan Islam (SKI)', kode: 'SKI', kelompok: 'Kelompok A (RDM)', jp: 2 },
+        { nama: 'Bahasa Arab', kode: 'B.ARB', kelompok: 'Kelompok A (RDM)', jp: 2 },
+        { nama: 'Pendidikan Pancasila', kode: 'PPKn', kelompok: 'Kelompok A (RDM)', jp: 4 },
+        { nama: 'Bahasa Indonesia', kode: 'B.IND', kelompok: 'Kelompok A (RDM)', jp: 6 },
+        { nama: 'Matematika', kode: 'MTK', kelompok: 'Kelompok A (RDM)', jp: 5 },
+        { nama: 'Ilmu Pengetahuan Alam dan Sosial (IPAS)', kode: 'IPAS', kelompok: 'Kelompok A (RDM)', jp: 5 },
+        { nama: 'Pendidikan Jasmani, Olahraga, dan Kesehatan', kode: 'PJOK', kelompok: 'Kelompok B (RDM)', jp: 3 },
+        { nama: 'Seni dan Budaya', kode: 'SBdP', kelompok: 'Kelompok B (RDM)', jp: 3 },
+        { nama: 'Bahasa Inggris', kode: 'B.ING', kelompok: 'Kelompok B (RDM)', jp: 2 }
       ],
       SDIT: [
         { nama: 'Fikih', kode: 'FQH', kelompok: 'Agama', jp: 2 },
@@ -414,110 +408,188 @@
       ]
     };
 
+    const el = id => document.getElementById(id);
+
     function initApp() {
-      const saved = localStorage.getItem('siadmin_sdmi_data');
-      if (saved) { appData = JSON.parse(saved); }
-      else { appData.mapel = JSON.parse(JSON.stringify(templates.SD)); saveToStorage(); }
+      try { const s = localStorage.getItem('siadmin_sdmi_data'); if (s) appData = JSON.parse(s); } catch (e) {}
+      if (!appData.mapel || !appData.mapel.length) {
+        appData.mapel = JSON.parse(JSON.stringify(templates.SD));
+        localStorage.setItem('siadmin_sdmi_data', JSON.stringify(appData));
+      }
       populateIdentitasForm(); renderMapel(); renderSiswa(); updateDashboard();
     }
 
     function saveToStorage() { localStorage.setItem('siadmin_sdmi_data', JSON.stringify(appData)); updateDashboard(); }
 
     function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      toast.classList.remove('hidden'); toast.classList.add('flex');
-      setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 3000);
+      const t = el('toast');
+      if (!t) { alert(msg); return; }
+      if (el('toast-msg')) el('toast-msg').textContent = msg;
+      t.classList.remove('hidden'); t.style.display = 'block';
+      setTimeout(() => { t.classList.add('hidden'); t.style.display = 'none'; }, 3000);
     }
 
     function switchTab(tabName) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      document.getElementById('tab-' + tabName).classList.remove('hidden');
-      document.querySelectorAll('.nav-btn').forEach(btn => { btn.classList.remove('tab-active'); btn.classList.add('text-slate-600', 'bg-white'); });
-      const activeBtn = document.getElementById('btn-' + tabName);
-      activeBtn.classList.add('tab-active'); activeBtn.classList.remove('text-slate-600', 'bg-white');
+      document.querySelectorAll('.tab-content').forEach(x => x.classList.add('hidden'));
+      if (el('tab-' + tabName)) el('tab-' + tabName).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('tab-active'));
+      if (el('btn-' + tabName)) el('btn-' + tabName).classList.add('tab-active');
     }
 
     function autoSetFase() {
-      const kls = document.getElementById('in-kelas').value;
-      const faseInput = document.getElementById('in-fase');
-      if (kls === 'Kelas 1' || kls === 'Kelas 2') faseInput.value = 'Fase A';
-      else if (kls === 'Kelas 3' || kls === 'Kelas 4') faseInput.value = 'Fase B';
-      else faseInput.value = 'Fase C';
+      const k = el('in-kelas').value;
+      el('in-fase').value = (k === 'Kelas 1' || k === 'Kelas 2') ? 'Fase A' : (k === 'Kelas 3' || k === 'Kelas 4') ? 'Fase B' : 'Fase C';
     }
 
     function populateIdentitasForm() {
-      const id = appData.identitas;
-      document.getElementById('in-jenis').value = id.jenis || 'SD';
-      document.getElementById('in-sekolah').value = id.sekolah || '';
-      document.getElementById('in-npsn').value = id.npsn || '';
-      document.getElementById('in-alamat').value = id.alamat || '';
-      document.getElementById('in-kepsek').value = id.kepsek || '';
-      document.getElementById('in-nip-kepsek').value = id.nipKepsek || '';
-      document.getElementById('in-guru').value = id.guru || '';
-      document.getElementById('in-nip-guru').value = id.nipGuru || '';
-      document.getElementById('in-kelas').value = id.kelas || 'Kelas 5';
-      document.getElementById('in-fase').value = id.fase || 'Fase C';
-      document.getElementById('in-tapel').value = id.tapel || '2026/2027';
-      document.getElementById('in-semester').value = id.semester || '1';
-      const radio = document.querySelector(`input[name="metodeNilai"][value="${id.metodeNilai || 'rata_rata'}"]`);
-      if (radio) radio.checked = true;
+      const id = appData.identitas || {};
+      ['jenis','sekolah','npsn','alamat','kepsek','guru','kelas','fase','tapel','semester'].forEach(k => { if (el('in-' + k) && id[k]) el('in-' + k).value = id[k]; });
+      if (el('in-nip-kepsek')) el('in-nip-kepsek').value = id.nipKepsek || '';
+      if (el('in-nip-guru')) el('in-nip-guru').value = id.nipGuru || '';
+      const r = document.querySelector('input[name="metodeNilai"][value="' + (id.metodeNilai || 'rata_rata') + '"]');
+      if (r) r.checked = true;
     }
 
     function saveIdentitas(e) {
-      e.preventDefault();
+      if (e) e.preventDefault();
+      const r = document.querySelector('input[name="metodeNilai"]:checked');
       appData.identitas = {
-        jenis: document.getElementById('in-jenis').value,
-        sekolah: document.getElementById('in-sekolah').value,
-        npsn: document.getElementById('in-npsn').value,
-        alamat: document.getElementById('in-alamat').value,
-        kepsek: document.getElementById('in-kepsek').value,
-        nipKepsek: document.getElementById('in-nip-kepsek').value,
-        guru: document.getElementById('in-guru').value,
-        nipGuru: document.getElementById('in-nip-guru').value,
-        kelas: document.getElementById('in-kelas').value,
-        fase: document.getElementById('in-fase').value,
-        tapel: document.getElementById('in-tapel').value,
-        semester: document.getElementById('in-semester').value,
-        metodeNilai: document.querySelector('input[name="metodeNilai"]:checked').value
+        jenis: el('in-jenis').value, sekolah: el('in-sekolah').value, npsn: el('in-npsn').value, alamat: el('in-alamat').value,
+        kepsek: el('in-kepsek').value, nipKepsek: el('in-nip-kepsek').value, guru: el('in-guru').value, nipGuru: el('in-nip-guru').value,
+        kelas: el('in-kelas').value, fase: el('in-fase').value, tapel: el('in-tapel').value, semester: el('in-semester').value,
+        metodeNilai: r ? r.value : 'rata_rata'
       };
       saveToStorage();
       showToast('Identitas & kebijakan penilaian berhasil disimpan!');
     }
+    function applyTemplate(type) {
+      if (confirm('Ganti daftar mata pelajaran dengan Template ' + type + '?')) {
+        appData.mapel = JSON.parse(JSON.stringify(templates[type]));
+        appData.identitas.jenis = type;
+        if (el('in-jenis')) el('in-jenis').value = type;
+        saveToStorage(); renderMapel();
+        showToast('Template ' + type + ' berhasil diterapkan!');
+      }
+    }
+
+    function addMapel() {
+      const nama = el('new-mapel-nama').value.trim();
+      const kode = el('new-mapel-kode').value.trim().toUpperCase();
+      const kelompok = el('new-mapel-kelompok').value;
+      const jp = parseInt(el('new-mapel-jp').value) || 2;
+      if (!nama) { alert('Nama mata pelajaran tidak boleh kosong!'); return; }
+      appData.mapel.push({ nama: nama, kode: kode || nama.substring(0, 4).toUpperCase(), kelompok: kelompok, jp: jp });
+      el('new-mapel-nama').value = ''; el('new-mapel-kode').value = ''; el('new-mapel-jp').value = '2';
+      saveToStorage(); renderMapel();
+      showToast('Mata pelajaran baru berhasil ditambahkan!');
+    }
+
+    function renderMapel() {
+      const tbody = el('tbody-mapel');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      let totalJp = 0;
+      appData.mapel.forEach((m, idx) => {
+        totalJp += (parseInt(m.jp) || 0);
+        const tr = document.createElement('tr');
+        const c1 = tr.insertCell(); c1.textContent = idx + 1;
+        const c2 = tr.insertCell(); const inpN = document.createElement('input'); inpN.type = 'text'; inpN.value = m.nama;
+        inpN.onchange = () => { appData.mapel[idx].nama = inpN.value; saveToStorage(); }; c2.appendChild(inpN);
+        const c3 = tr.insertCell(); const inpK = document.createElement('input'); inpK.type = 'text'; inpK.value = m.kode;
+        inpK.onchange = () => { appData.mapel[idx].kode = inpK.value.toUpperCase(); saveToStorage(); }; c3.appendChild(inpK);
+        const c4 = tr.insertCell(); c4.textContent = m.kelompok;
+        const c5 = tr.insertCell(); const inpJ = document.createElement('input'); inpJ.type = 'number'; inpJ.value = m.jp; inpJ.style.width = '65px';
+        inpJ.onchange = () => { appData.mapel[idx].jp = parseInt(inpJ.value) || 0; saveToStorage(); renderMapel(); }; c5.appendChild(inpJ);
+        const c6 = tr.insertCell(); c6.textContent = (m.jp * 36) + ' JP';
+        const c7 = tr.insertCell(); const btnD = document.createElement('button'); btnD.type = 'button'; btnD.textContent = 'Hapus';
+        btnD.onclick = () => { if (confirm('Hapus ' + m.nama + '?')) { appData.mapel.splice(idx, 1); saveToStorage(); renderMapel(); } }; c7.appendChild(btnD);
+        tbody.appendChild(tr);
+      });
+      if (el('total-jp-minggu')) el('total-jp-minggu').textContent = totalJp + ' JP';
+      if (el('total-jp-tahun')) el('total-jp-tahun').textContent = (totalJp * 36) + ' JP';
+    }
+
+    function saveSiswa(e) {
+      if (e) e.preventDefault();
+      const idx = parseInt(el('edit-siswa-index').value);
+      const obj = { nisn: el('sis-nisn').value.trim(), nama: el('sis-nama').value.trim(), jk: el('sis-jk').value, ttl: el('sis-ttl').value.trim(), ortu: el('sis-ortu').value.trim() };
+      if (idx >= 0) { appData.siswa[idx] = obj; showToast('Data siswa diperbarui!'); }
+      else { appData.siswa.push(obj); showToast('Siswa berhasil ditambahkan!'); }
+      resetFormSiswa(); saveToStorage(); renderSiswa();
+    }
+
+    function resetFormSiswa() {
+      el('form-siswa').reset(); el('edit-siswa-index').value = '-1';
+      el('btn-submit-siswa').textContent = 'Tambah Siswa'; el('btn-cancel-siswa').classList.add('hidden');
+    }
+
+    function renderSiswa() {
+      const tbody = el('tbody-siswa');
+      if (!tbody) return;
+      const kw = (el('search-siswa')?.value || '').toLowerCase();
+      tbody.innerHTML = '';
+      const list = appData.siswa.map((s, i) => ({ ...s, i })).filter(s => s.nama.toLowerCase().includes(kw) || s.nisn.toLowerCase().includes(kw));
+      if (list.length === 0) { const tr = tbody.insertRow(); const td = tr.insertCell(); td.colSpan = 7; td.textContent = 'Belum ada data siswa.'; return; }
+      list.forEach((s, no) => {
+        const tr = tbody.insertRow();
+        tr.insertCell().textContent = no + 1;
+        tr.insertCell().textContent = s.nisn;
+        tr.insertCell().textContent = s.nama;
+        tr.insertCell().textContent = s.jk;
+        tr.insertCell().textContent = s.ttl || '-';
+        tr.insertCell().textContent = s.ortu || '-';
+        const act = tr.insertCell();
+        const bEdit = document.createElement('button'); bEdit.type = 'button'; bEdit.textContent = 'Edit ';
+        bEdit.onclick = () => {
+          el('edit-siswa-index').value = s.i; el('sis-nisn').value = s.nisn; el('sis-nama').value = s.nama;
+          el('sis-jk').value = s.jk; el('sis-ttl').value = s.ttl; el('sis-ortu').value = s.ortu;
+          el('btn-submit-siswa').textContent = 'Update Siswa'; el('btn-cancel-siswa').classList.remove('hidden');
+        };
+        const bDel = document.createElement('button'); bDel.type = 'button'; bDel.textContent = 'Hapus';
+        bDel.onclick = () => { if (confirm('Hapus ' + s.nama + '?')) { appData.siswa.splice(s.i, 1); saveToStorage(); renderSiswa(); } };
+        act.appendChild(bEdit); act.appendChild(bDel);
+      });
+    }
+
+    function updateDashboard() {
+      const id = appData.identitas || {};
+      if (el('dash-jenjang-badge')) el('dash-jenjang-badge').textContent = 'Jenjang ' + (id.jenis || 'SD');
+      if (el('dash-sekolah')) el('dash-sekolah').textContent = id.sekolah || 'Nama Sekolah Belum Diatur';
+      if (el('dash-guru')) el('dash-guru').textContent = 'Guru: ' + (id.guru || '-') + ' • ' + (id.kelas || '-') + ' (' + (id.fase || '-') + ') • TA ' + (id.tapel || '-') + ' • Semester ' + (id.semester || '1');
+      const totalJp = appData.mapel.reduce((sum, m) => sum + (parseInt(m.jp) || 0), 0);
+      if (el('dash-total-mapel')) el('dash-total-mapel').textContent = appData.mapel.length + ' Mapel';
+      if (el('dash-total-jp')) el('dash-total-jp').textContent = 'Total ' + totalJp + ' JP / Minggu (' + (totalJp * 36) + ' JP/Thn)';
+      const l = appData.siswa.filter(s => s.jk === 'L').length, p = appData.siswa.filter(s => s.jk === 'P').length;
+      if (el('dash-total-siswa')) el('dash-total-siswa').textContent = appData.siswa.length + ' Siswa';
+      if (el('dash-gender-siswa')) el('dash-gender-siswa').textContent = 'Laki-laki: ' + l + ' | Perempuan: ' + p;
+      const mMap = {
+        rata_rata: ['1. Sistem Rata-rata (Simple Average)', 'Nilai rapor dihitung otomatis dari rata-rata seluruh nilai TP.'],
+        pembobotan: ['2. Sistem Pembobotan per TP (Weighted)', 'Nilai rapor dihitung berdasarkan persentase bobot masing-masing TP.'],
+        persentase: ['3. Persentase Ketuntasan TP (Mastery)', 'Nilai rapor dihitung dari persentase jumlah TP yang tuntas mencapai KKTP.']
+      };
+      const info = mMap[id.metodeNilai || 'rata_rata'];
+      if (el('dash-metode-nilai')) el('dash-metode-nilai').textContent = info[0];
+      if (el('dash-metode-desc')) el('dash-metode-desc').textContent = info[1];
+    }
+
     function exportBackup() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
-      const dlAnchor = document.createElement('a');
-      dlAnchor.setAttribute("href", dataStr);
-      const cleanName = (appData.identitas.sekolah || 'sekolah').replace(/[^a-z0-9]/gi, '_').toLowerCase();
-      dlAnchor.setAttribute("download", `backup_siadmin_${cleanName}.json`);
-      document.body.appendChild(dlAnchor);
-      dlAnchor.click();
-      dlAnchor.remove();
+      const a = document.createElement('a');
+      a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(appData, null, 2));
+      a.download = 'backup_siadmin.json';
+      document.body.appendChild(a); a.click(); a.remove();
       showToast('File backup berhasil diunduh!');
     }
 
-    function importBackup(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
+    function importBackup(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
         try {
-          const imported = JSON.parse(e.target.result);
-          if (imported.identitas && imported.mapel && imported.siswa) {
-            appData = imported;
-            saveToStorage();
-            populateIdentitasForm();
-            renderMapel();
-            renderSiswa();
-            showToast('Data & pengaturan berhasil dimuat!');
-          } else {
-            alert('Format file backup tidak sesuai.');
-          }
-        } catch (err) {
-          alert('Gagal membaca file backup.');
-        }
+          const d = JSON.parse(ev.target.result);
+          if (d.identitas && d.mapel && d.siswa) { appData = d; saveToStorage(); populateIdentitasForm(); renderMapel(); renderSiswa(); showToast('Data berhasil dimuat!'); }
+        } catch (err) { alert('File tidak valid.'); }
       };
-      reader.readAsText(file);
+      r.readAsText(f);
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
