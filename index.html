@@ -592,7 +592,8 @@
       identitas: { jenis: 'SD', sekolah: 'SD Negeri Contoh', npsn: '', alamat: '', kepsek: '', nipKepsek: '', guru: '', nipGuru: '', kelas: 'Kelas 4', fase: 'Fase B', tapel: '2026/2027', semester: '1', metodeNilai: 'rata_rata' },
       mapel: [], siswa: [], kaldik: [], tpList: [], kktpRentang: {}, nilaiAsesmen: {}, bobotTP: {}
     };
-    const defaultMasterTP = [];
+   window.defaultMasterTP = window.defaultMasterTP || [];
+
     const templates = {
       SD: [
         { nama: 'Pendidikan Agama dan Budi Pekerti', kode: 'PABP', kelompok: 'Agama', jp: 3 },
@@ -659,6 +660,7 @@
       if (typeof renderAsesmenAll === 'function') renderAsesmenAll();
     }
   </script>
+    <script src="master-tp.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
