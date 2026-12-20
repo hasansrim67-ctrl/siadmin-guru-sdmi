@@ -766,6 +766,19 @@
   }
 
   raw.forEach(r => {
+    let [jenjang, kelas, mapel, agama, smtr, jp, deskripsi] = r;
+    if (jenjang === 'SD' && mapel === 'Pendidikan Agama dan Budi Pekerti' && agama !== 'Umum') {
+      mapel = 'Pendidikan Agama ' + agama + ' dan Budi Pekerti';
+    }
+    pushItem(jenjang, kelas, mapel, 'Umum', smtr, jp, deskripsi);
+    if (jenjang === 'SD' && agama === 'Umum') {
+      pushItem('MI', kelas, mapel, 'Umum', smtr, jp, deskripsi);
+      pushItem('SDIT', kelas, mapel, 'Umum', smtr, jp, deskripsi);
+    }
+    if (jenjang === 'MI') {
+      pushItem('SDIT', kelas, mapel, 'Umum', smtr, jp, deskripsi);
+    }
+  });
     const [jenjang, kelas, mapel, agama, smtr, jp, deskripsi] = r;
     pushItem(jenjang, kelas, mapel, agama, smtr, jp, deskripsi);
     // Otomatis gandakan mapel umum SD ke jenjang MI dan SDIT
