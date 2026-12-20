@@ -572,6 +572,22 @@ function renderLeger() {
   const area = el('area-cetak-leger'); const smtr = el('leger-smtr-select')?.value || '1'; if (!area) return;
   area.innerHTML = ''; const tbl = document.createElement('table');
   const hr = tbl.createTHead().insertRow();
+  ['No', 'NISN', 'Nama Siswa'].concat(appData.mapel.map(m => m.kode)).concat(['Jumlah', 'Rata-rata']).forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+  const tb = tbl.createTBody();
+  appData.siswa.forEach((s, i) => {
+    const r = tb.insertRow(); r.insertCell().textContent = i + 1; r.insertCell().textContent = s.nisn; r.insertCell().textContent = s.nama;
+    let tot = 0;
+    appData.mapel.forEach(m => { const res = hitungNilaiAkhirSiswa(s.nisn, m.nama, smtr, s.agama || 'Islam'); tot += res.nilai; r.insertCell().textContent = res.nilai; });
+    const avg = appData.mapel.length > 0 ? (tot / appData.mapel.length).toFixed(1) : 0;
+    r.insertCell().textContent = tot; r.insertCell().textContent = avg;
+  });
+  area.appendChild(tbl);
+}
+
+function renderBukuInduk() {
+  const area = el('area-cetak-induk'); if (!area) return;
+  area.innerHTML = ''; const tbl = document.createElement('table');
+  const hr = tbl.createTHead().insertRow();
   ['No Induk / NISN', 'Nama Lengkap', 'L/P', 'Agama', 'Tempat, Tgl Lahir', 'Orang Tua / Wali', 'Rerata Smtr 1', 'Rerata Smtr 2'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
   const tb = tbl.createTBody();
   appData.siswa.forEach(s => {
