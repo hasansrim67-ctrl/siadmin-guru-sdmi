@@ -297,15 +297,22 @@ function renderProta() {
   const m = appData.mapel[el('prota-mapel-select')?.value]; if (!area || !m) return;
   const jenjang = (appData.identitas && appData.identitas.jenis) ? appData.identitas.jenis : 'SD';
   const list = appData.tpList.filter(t => (!t.jenjang || t.jenjang === jenjang) && (!t.kelas || t.kelas === kls) && t.mapel === m.nama);
-  area.innerHTML = ''; const tbl = document.createElement('table');
+  area.innerHTML = '';
+  const hJudul = document.createElement('h4');
+  hJudul.style.cssText = 'text-align:center;font-weight:700;margin:8px 0 12px;color:#1e3a8a;text-transform:uppercase;';
+  hJudul.textContent = 'PROGRAM TAHUNAN (PROTA) ' + m.nama + ' (' + kls + ')';
+  area.appendChild(hJudul);
+
+  const tbl = document.createElement('table');
   const hr = tbl.createTHead().insertRow();
   ['No', 'Kode', 'Tujuan Pembelajaran (' + kls + ')', 'Semester', 'JP'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
   const tb = tbl.createTBody(); let tot = 0;
+  if (list.length === 0) { const r = tb.insertRow(); const c = r.insertCell(); c.colSpan = 5; c.textContent = 'Belum ada TP untuk ' + m.nama + ' (' + kls + ').'; }
   list.forEach((t, i) => {
     tot += (parseInt(t.jp) || 0); const r = tb.insertRow();
     r.insertCell().textContent = i + 1; r.insertCell().textContent = t.kode; r.insertCell().textContent = t.deskripsi; r.insertCell().textContent = 'Smtr ' + t.smtr; r.insertCell().textContent = t.jp + ' JP';
   });
-  const fr = tbl.createTFoot().insertRow(); const fc1 = fr.insertCell(); fc1.colSpan = 4; fc1.style.textAlign = 'right'; fc1.textContent = 'Total:';
+  const fr = tbl.createTFoot().insertRow(); const fc1 = fr.insertCell(); fc1.colSpan = 4; fc1.style.textAlign = 'right'; fc1.textContent = 'Total Alokasi Tahunan:';
   fr.insertCell().textContent = tot + ' JP'; area.appendChild(tbl);
 }
 
@@ -314,12 +321,20 @@ function renderPromes() {
   const m = appData.mapel[el('promes-mapel-select')?.value]; const smtr = el('promes-smtr-select')?.value || '1';
   if (!area || !m) return;
   const jenjang = (appData.identitas && appData.identitas.jenis) ? appData.identitas.jenis : 'SD';
+  const smtrRomawi = smtr === '1' ? 'I (GANJIL)' : 'II (GENAP)';
   const bln = smtr === '1' ? ['Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'] : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'];
   const list = appData.tpList.filter(t => (!t.jenjang || t.jenjang === jenjang) && (!t.kelas || t.kelas === kls) && t.mapel === m.nama && t.smtr === smtr);
-  area.innerHTML = ''; const tbl = document.createElement('table');
+  area.innerHTML = '';
+  const hJudul = document.createElement('h4');
+  hJudul.style.cssText = 'text-align:center;font-weight:700;margin:8px 0 12px;color:#1e3a8a;text-transform:uppercase;';
+  hJudul.textContent = 'PROGRAM SEMESTER (PROMES) SEMESTER ' + smtrRomawi + ' ' + m.nama + ' (' + kls + ')';
+  area.appendChild(hJudul);
+
+  const tbl = document.createElement('table');
   const hr = tbl.createTHead().insertRow();
   ['No', 'Kode', 'Tujuan Pembelajaran (Smtr ' + smtr + ')', 'JP'].concat(bln).forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
   const tb = tbl.createTBody();
+  if (list.length === 0) { const r = tb.insertRow(); const c = r.insertCell(); c.colSpan = 10; c.textContent = 'Belum ada TP Semester ' + smtr + ' untuk ' + m.nama + ' (' + kls + ').'; }
   list.forEach((t, i) => {
     const r = tb.insertRow();
     r.insertCell().textContent = i + 1; r.insertCell().textContent = t.kode; r.insertCell().textContent = t.deskripsi; r.insertCell().textContent = t.jp + ' JP';
@@ -328,40 +343,42 @@ function renderPromes() {
   area.appendChild(tbl);
 }
 
-function openPrintWindow(judul, isiHTML) {
-  const id = appData.identitas || {};
-  const kota = id.alamat ? id.alamat.split(',')[0] : 'Tidore Kepulauan';
-  const lt = String.fromCharCode(60); const gt = String.fromCharCode(62);
-  const css = '@page{size:215mm 330mm;margin:14mm;}body{font-family:Arial,sans-serif;font-size:10.5pt;color:#000;}h2,h3{text-align:center;margin:2px 0;}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:9.5pt;}th,td{border:1px solid #000;padding:5px;}th{background:#e2e8f0;}input,select{border:none;background:transparent;width:100%;appearance:none;}button{display:none;}.ttd{width:100%;margin-top:25px;display:flex;justify-content:space-between;font-size:10pt;}';
-  return [
-    lt, 'html', gt, lt, 'head', gt, lt, 'title', gt, judul, lt, '/title', gt, lt, 'style', gt, css, lt, '/style', gt, lt, '/head', gt, lt, 'body', gt,
-    lt, 'h2', gt, judul, lt, '/h2', gt, lt, 'h3', gt, (id.sekolah || 'SATUAN PENDIDIKAN').toUpperCase(), lt, '/h3', gt,
-    lt, 'p style="margin:10px 0;font-size:9.5pt;"', gt, 'Kelas/Fase: ', lt, 'b', gt, (id.kelas || '-'), ' (', (id.fase || '-'), ')', lt, '/b', gt, ' | TA: ', lt, 'b', gt, (id.tapel || '-'), lt, '/b', gt, ' | Semester: ', lt, 'b', gt, (id.semester || '1'), lt, '/b', gt, lt, '/p', gt,
-    isiHTML,
-    lt, 'div class="ttd"', gt,
-    lt, 'div', gt, 'Mengetahui,', lt, 'br', gt, 'Kepala Sekolah/Madrasah', lt, 'br', gt, lt, 'br', gt, lt, 'br', gt, lt, 'br', gt, lt, 'b', gt, (id.kepsek || '...........................'), lt, '/b', gt, lt, 'br', gt, 'NIP. ', (id.nipKepsek || '-'), lt, '/div', gt,
-    lt, 'div', gt, kota, ', 2026', lt, 'br', gt, 'Guru Kelas', lt, 'br', gt, lt, 'br', gt, lt, 'br', gt, lt, 'br', gt, lt, 'b', gt, (id.guru || '...........................'), lt, '/b', gt, lt, 'br', gt, 'NIP. ', (id.nipGuru || '-'), lt, '/div', gt,
-    lt, '/div', gt, lt, '/body', gt, lt, '/html', gt
-  ].join('');
+function getPerangkatPrintTitle() {
+  const sub = window.activeSubPerangkat;
+  if (sub === 'kaldik') return 'KALENDER PENDIDIKAN & MINGGU EFEKTIF';
+  if (sub === 'banktp') {
+    const m = appData.mapel[el('tp-mapel-select')?.value];
+    const kls = el('tp-kelas-select')?.value || '';
+    return 'DAFTAR TUJUAN PEMBELAJARAN (TP) ' + (m ? m.nama.toUpperCase() : '') + ' ' + kls.toUpperCase();
+  }
+  if (sub === 'prota') {
+    const m = appData.mapel[el('prota-mapel-select')?.value];
+    const kls = el('prota-kelas-select')?.value || '';
+    return 'PROGRAM TAHUNAN (PROTA) ' + (m ? m.nama.toUpperCase() : '') + ' (' + kls.toUpperCase() + ')';
+  }
+  const m = appData.mapel[el('promes-mapel-select')?.value];
+  const kls = el('promes-kelas-select')?.value || '';
+  const smtr = el('promes-smtr-select')?.value === '2' ? 'SEMESTER II' : 'SEMESTER I';
+  return 'PROGRAM SEMESTER (PROMES) ' + smtr + ' ' + (m ? m.nama.toUpperCase() : '') + ' (' + kls.toUpperCase() + ')';
 }
 
 function printPerangkatF4() {
   const sub = window.activeSubPerangkat;
-  const judul = { banktp: 'DAFTAR TUJUAN PEMBELAJARAN (TP)', kaldik: 'KALENDER PENDIDIKAN', prota: 'PROGRAM TAHUNAN (PROTA)', promes: 'PROGRAM SEMESTER (PROMES)' }[sub];
+  const judul = getPerangkatPrintTitle();
   let isi = sub === 'kaldik' ? el('sub-perangkat-kaldik').querySelector('table').outerHTML :
             sub === 'banktp' ? el('sub-perangkat-banktp').querySelector('table').outerHTML :
-            sub === 'prota' ? el('area-cetak-prota').innerHTML : el('area-cetak-promes').innerHTML;
+            sub === 'prota' ? el('area-cetak-prota').querySelector('table').outerHTML : el('area-cetak-promes').querySelector('table').outerHTML;
   const w = window.open('', '_blank'); w.document.write(openPrintWindow(judul, isi)); w.document.close(); setTimeout(() => w.print(), 400);
 }
 
 function exportPerangkatWord() {
   const sub = window.activeSubPerangkat;
-  const judul = { banktp: 'DAFTAR_TP', kaldik: 'KALDIK', prota: 'PROTA', promes: 'PROMES' }[sub];
+  const judul = getPerangkatPrintTitle();
   let isi = sub === 'kaldik' ? el('sub-perangkat-kaldik').querySelector('table').outerHTML :
             sub === 'banktp' ? el('sub-perangkat-banktp').querySelector('table').outerHTML :
-            sub === 'prota' ? el('area-cetak-prota').innerHTML : el('area-cetak-promes').innerHTML;
+            sub === 'prota' ? el('area-cetak-prota').querySelector('table').outerHTML : el('area-cetak-promes').querySelector('table').outerHTML;
   const b = new Blob(['\ufeff', openPrintWindow(judul, isi)], { type: 'application/msword' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = judul + '_F4.doc'; document.body.appendChild(a); a.click(); a.remove();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = judul.replace(/[^a-z0-9]/gi, '_') + '_F4.doc'; document.body.appendChild(a); a.click(); a.remove();
   showToast('Dokumen Word F4 berhasil diunduh!');
 }
 
