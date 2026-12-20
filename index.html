@@ -367,107 +367,87 @@
       </div>
     </div>
 
-        <!-- SUB 1: KALENDER PENDIDIKAN -->
-        <div id="sub-perangkat-kaldik" class="sub-perangkat">
-          <h3 style="font-size:1rem; font-weight:700; margin-bottom:8px;">Rincian Minggu Efektif Belajar (Semester 1 & Semester 2)</h3>
-          <div style="overflow-x:auto;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Semester</th>
-                  <th>Bulan</th>
-                  <th style="width:110px;">Jml Minggu</th>
-                  <th style="width:130px;">Tdk Efektif</th>
-                  <th style="width:130px;">Minggu Efektif</th>
-                  <th>Keterangan Kegiatan / Libur</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-kaldik"></tbody>
-              <tfoot>
-                <tr style="background:#eff6ff; font-weight:700; color:#1e3a8a;">
-                  <td colspan="4" style="text-align:right;">Total Minggu Efektif (Smtr 1 / Smtr 2):</td>
-                  <td id="total-minggu-efektif">0 / 0 Mgg</td>
-                  <td id="total-jp-efektif">Otomatis terhubung ke Prota & Promes</td>
-                </tr>
-              </tfoot>
-            </table>
+     <div id="tab-perangkat" class="tab-content hidden space-y-6">
+      <div class="bg-white">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #e2e8f0; padding-bottom:12px;">
+          <div>
+            <h2 class="text-lg">📅 Perangkat Pembelajaran (Otomatis Sesuai Jenjang & Kelas)</h2>
+            <p class="text-xs">Saat memilih Kelas (1–6), seluruh TP, Prota, dan Promes otomatis muncul dan bebas diedit.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="printPerangkatF4()" style="background:#0f766e; color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:600; cursor:pointer;">🖨️ Cetak / PDF (F4)</button>
+            <button type="button" onclick="exportPerangkatWord()" style="background:#1e40af; color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:600; cursor:pointer;">📄 Unduh Word (F4)</button>
           </div>
         </div>
 
-        <!-- SUB 2: BANK TP & KKTP -->
-        <div id="sub-perangkat-banktp" class="sub-perangkat hidden">
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; background:#f8fafc; padding:14px; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:14px;">
-            <div>
-              <label class="block">Pilih Mata Pelajaran</label>
-              <select id="tp-mapel-select" onchange="renderBankTP()"></select>
-            </div>
-            <div>
-              <label class="block">Batas Nilai Tuntas (KKTP Mapel Ini)</label>
-              <input type="number" id="tp-kktp-input" value="75" min="50" max="100" onchange="saveKKTPMapel()" />
-            </div>
-          </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; margin-bottom:18px;">
+          <button type="button" onclick="switchSubPerangkat('banktp')" id="sub-btn-banktp" class="nav-btn tab-active" style="padding:8px 14px;">1. Master Bank TP (Kls 1–6)</button>
+          <button type="button" onclick="switchSubPerangkat('kaldik')" id="sub-btn-kaldik" class="nav-btn" style="padding:8px 14px;">2. Kalender Pendidikan</button>
+          <button type="button" onclick="switchSubPerangkat('prota')" id="sub-btn-prota" class="nav-btn" style="padding:8px 14px;">3. Prota (Otomatis)</button>
+          <button type="button" onclick="switchSubPerangkat('promes')" id="sub-btn-promes" class="nav-btn" style="padding:8px 14px;">4. Promes 1 & 2 (Otomatis)</button>
+        </div>
 
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px; background:#eff6ff; padding:14px; border-radius:12px; border:1px solid #bfdbfe; margin-bottom:14px;">
+        <div id="sub-perangkat-banktp" class="sub-perangkat">
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; background:#f8fafc; padding:14px; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:14px;">
             <div>
-              <label class="block">Kode TP</label>
-              <input type="text" id="new-tp-kode" placeholder="Misal: TP.1" />
-            </div>
-            <div style="grid-column: span 2;">
-              <label class="block">Rumusan Tujuan Pembelajaran (TP)</label>
-              <input type="text" id="new-tp-deskripsi" placeholder="Peserta didik mampu..." />
-            </div>
-            <div>
-              <label class="block">Semester</label>
-              <select id="new-tp-semester">
-                <option value="1">Semester 1</option>
-                <option value="2">Semester 2</option>
+              <label class="block">Filter Kelas</label>
+              <select id="tp-kelas-select" onchange="renderBankTP()">
+                <option value="Kelas 1">Kelas 1 (Fase A)</option>
+                <option value="Kelas 2">Kelas 2 (Fase A)</option>
+                <option value="Kelas 3">Kelas 3 (Fase B)</option>
+                <option value="Kelas 4">Kelas 4 (Fase B)</option>
+                <option value="Kelas 5">Kelas 5 (Fase C)</option>
+                <option value="Kelas 6">Kelas 6 (Fase C)</option>
               </select>
             </div>
-            <div>
-              <label class="block">Alokasi JP</label>
-              <input type="number" id="new-tp-jp" value="6" min="1" max="50" />
-            </div>
-            <div style="display:flex; align-items:flex-end;">
-              <button type="button" onclick="addTP()" style="width:100%; background:#1d4ed8; color:#fff; border:none; padding:10px; border-radius:10px; font-weight:600; cursor:pointer;">➕ Tambah TP</button>
-            </div>
+            <div><label class="block">Pilih Mata Pelajaran</label><select id="tp-mapel-select" onchange="renderBankTP()"></select></div>
+            <div><label class="block">Batas Nilai Tuntas (KKTP)</label><input type="number" id="tp-kktp-input" value="70" min="50" max="100" onchange="saveKKTPMapel()" /></div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; background:#eff6ff; padding:14px; border-radius:12px; border:1px solid #bfdbfe; margin-bottom:14px;">
+            <div><label class="block">Kode TP</label><input type="text" id="new-tp-kode" placeholder="TP.1" /></div>
+            <div style="grid-column: span 2;"><label class="block">Ketik Rumusan Tujuan Pembelajaran (TP)</label><input type="text" id="new-tp-deskripsi" placeholder="Peserta didik mampu..." /></div>
+            <div><label class="block">Semester</label><select id="new-tp-semester"><option value="1">Semester 1</option><option value="2">Semester 2</option></select></div>
+            <div><label class="block">Alokasi JP</label><input type="number" id="new-tp-jp" value="6" min="1" max="50" /></div>
+            <div style="display:flex; align-items:flex-end;"><button type="button" onclick="addTP()" style="width:100%; background:#1d4ed8; color:#fff; border:none; padding:10px; border-radius:10px; font-weight:600; cursor:pointer;">➕ Simpan TP</button></div>
           </div>
 
           <div style="overflow-x:auto;">
             <table>
-              <thead>
-                <tr>
-                  <th style="width:80px;">Kode</th>
-                  <th>Rumusan Tujuan Pembelajaran & Kriteria Ketercapaian (KKTP)</th>
-                  <th style="width:100px;">Semester</th>
-                  <th style="width:90px;">Alokasi JP</th>
-                  <th style="width:90px;">Aksi</th>
-                </tr>
-              </thead>
+              <thead><tr><th style="width:90px;">Kode</th><th>Rumusan Tujuan Pembelajaran (Klik Teks untuk Mengedit)</th><th style="width:110px;">Semester</th><th style="width:80px;">JP</th><th style="width:80px;">Aksi</th></tr></thead>
               <tbody id="tbody-banktp"></tbody>
             </table>
           </div>
+
+          <div style="margin-top:16px; padding:12px; background:#fefce8; border:1px solid #fde047; border-radius:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <span style="font-size:0.78rem; color:#854d0e;"><b>Mode Pemilik Aplikasi:</b> Salin kode Master TP setelah selesai mengetik untuk ditanam permanen ke GitHub.</span>
+            <button type="button" onclick="exportMasterTPCode()" style="background:#ca8a04; color:#fff; border:none; padding:7px 12px; border-radius:8px; font-size:0.78rem; font-weight:600; cursor:pointer;">📋 Salin Kode Master TP</button>
+          </div>
         </div>
 
-        <!-- SUB 3: PROTA -->
+        <div id="sub-perangkat-kaldik" class="sub-perangkat hidden">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Semester</th><th>Bulan</th><th style="width:100px;">Jml Minggu</th><th style="width:110px;">Tdk Efektif</th><th style="width:120px;">Minggu Efektif</th><th>Keterangan Kegiatan / Libur</th></tr></thead>
+              <tbody id="tbody-kaldik"></tbody>
+              <tfoot><tr style="background:#eff6ff; font-weight:700; color:#1e3a8a;"><td colspan="4" style="text-align:right;">Total Minggu Efektif:</td><td id="total-minggu-efektif">0 / 0 Mgg</td><td>Otomatis terhubung ke Prota & Promes</td></tr></tfoot>
+            </table>
+          </div>
+        </div>
+
         <div id="sub-perangkat-prota" class="sub-perangkat hidden">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-            <h3 style="font-size:1rem; font-weight:700;">Program Tahunan (PROTA)</h3>
-            <select id="prota-mapel-select" onchange="renderProta()" style="max-width:320px;"></select>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <select id="prota-kelas-select" onchange="renderProta()" style="max-width:150px;"><option value="Kelas 1">Kelas 1</option><option value="Kelas 2">Kelas 2</option><option value="Kelas 3">Kelas 3</option><option value="Kelas 4">Kelas 4</option><option value="Kelas 5">Kelas 5</option><option value="Kelas 6">Kelas 6</option></select>
+            <select id="prota-mapel-select" onchange="renderProta()" style="max-width:280px;"></select>
           </div>
           <div id="area-cetak-prota" style="overflow-x:auto;"></div>
         </div>
 
-        <!-- SUB 4: PROMES 1 & 2 -->
         <div id="sub-perangkat-promes" class="sub-perangkat hidden">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-            <h3 style="font-size:1rem; font-weight:700;">Program Semester (PROMES)</h3>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <select id="promes-mapel-select" onchange="renderPromes()" style="max-width:260px;"></select>
-              <select id="promes-smtr-select" onchange="renderPromes()" style="max-width:160px;">
-                <option value="1">Semester 1 (Ganjil)</option>
-                <option value="2">Semester 2 (Genap)</option>
-              </select>
-            </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <select id="promes-kelas-select" onchange="renderPromes()" style="max-width:140px;"><option value="Kelas 1">Kelas 1</option><option value="Kelas 2">Kelas 2</option><option value="Kelas 3">Kelas 3</option><option value="Kelas 4">Kelas 4</option><option value="Kelas 5">Kelas 5</option><option value="Kelas 6">Kelas 6</option></select>
+            <select id="promes-mapel-select" onchange="renderPromes()" style="max-width:240px;"></select>
+            <select id="promes-smtr-select" onchange="renderPromes()" style="max-width:160px;"><option value="1">Semester 1 (Ganjil)</option><option value="2">Semester 2 (Genap)</option></select>
           </div>
           <div id="area-cetak-promes" style="overflow-x:auto;"></div>
         </div>
