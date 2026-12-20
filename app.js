@@ -621,35 +621,97 @@ function renderBukuInduk() {
   area.appendChild(tbl);
 }
 
+function formatDeskripsiDuaParagraf(namaSiswa, siswaNisn, mapelNama, smtr, agamaSiswa) {
+  const tps = getTPForMapel(mapelNama, smtr, agamaSiswa);
+  const keyBase = smtr + '_' + mapelNama + '_' + siswaNisn;
+  const rec = (appData.nilaiAsesmen && appData.nilaiAsesmen[keyBase]) ? appData.nilaiAsesmen[keyBase] : { tp: {}, asas: '' };
+  let nilaiList = [];
+  for (let i = 0; i < 8; i++) {
+    const tpObj = tps[i];
+    const slotKey = tpObj ? tpObj.id : ('slot_' + (i + 1));
+    const val = parseFloat(rec.tp[slotKey]);
+    if (!isNaN(val) && tpObj) nilaiList.push({ tp: tpObj, val: val });
+  }
+  if (nilaiList.length === 0) return { p1: 'Ananda ' + namaSiswa + ' belum memiliki data capaian asesmen.', p2: '' };
+  nilaiList.sort((a, b) => b.val - a.val);
+  const maxItem = nilaiList[0], minItem = nilaiList[nilaiList.length - 1];
+  const pMax = getPredikatKKTP(maxItem.val, mapelNama);
+  const cleanMax = maxItem.tp.deskripsi.replace(/^(murid|peserta didik)\s*(mampu|dapat)?\s*/i, '');
+  const p1 = 'Ananda ' + namaSiswa + ' menunjukkan penguasaan yang ' + pMax + ' dalam ' + cleanMax.charAt(0).toLowerCase() + cleanMax.slice(1) + '.';
+
+  let p2 = '';
+  if (nilaiList.length > 1 && minItem.tp.id !== maxItem.tp.id) {
+    const pMin = getPredikatKKTP(minItem.val, mapelNama);
+    const cleanMin = minItem.tp.deskripsi.replace(/^(murid|peserta didik)\s*(mampu|dapat)?\s*/i, '');
+    if (pMin === 'perlu bimbingan') {
+      p2 = 'Ananda ' + namaSiswa + ' perlu bimbingan dalam ' + cleanMin.charAt(0).toLowerCase() + cleanMin.slice(1) + '.';
+    } else {
+      p2 = 'Ananda ' + namaSiswa + ' menunjukkan penguasaan yang ' + pMin + ' dalam ' + cleanMin.charAt(0).toLowerCase() + cleanMin.slice(1) + '.';
+    }
+  }
+  return { p1, p2 };
+}
+
 function renderRapor() {
   const area = el('area-cetak-rapor'); const sIdx = el('rapor-siswa-select')?.value || 0;
   const smtr = el('rapor-smtr-select')?.value || '1'; const s = appData.siswa[sIdx];
   if (!area) return;
   if (!s) { area.textContent = 'Belum ada data siswa untuk ditampilkan pada Rapor.'; return; }
   const id = appData.identitas || {}; const isMI = (id.jenis === 'MI');
+  const agamaSiswa = s.agama || 'Islam';
   area.innerHTML = '';
 
-  const headDiv = document.createElement('div'); headDiv.style.textAlign = 'center'; headDiv.style.marginBottom = '14px';
-  const titleH = document.createElement('h3'); titleH.textContent = isMI ? 'LAPORAN HASIL BELAJAR PESERTA DIDIK MADRASAH IBTIDAIYAH (FORMAT RDM)' : 'LAPORAN HASIL BELAJAR PESERTA DIDIK (RAPOR)';
-  const subH = document.createElement('p'); subH.style.fontWeight = '700'; subH.textContent = (id.sekolah || 'SATUAN PENDIDIKAN').toUpperCase();
-  headDiv.appendChild(titleH); headDiv.appendChild(subH); area.appendChild(headDiv);
+  const headDiv = document.createElement('div'); headDiv.style.textAlign = 'center'; headDiv.style.marginBottom = '16px';
+  const titleH = document.createElement('h3'); titleH.style.fontWeight = '700';
+  titleH.textContent = isMI ? 'LAPORAN HASIL BELAJAR PESERTA DIDIK MADRASAH IBTIDAIYAH (FORMAT RDM)' : 'LAPORAN HASIL BELAJAR PESERTA DIDIK (RAPOR)';
+  headDiv.appendChild(titleH); area.appendChild(headDiv);
 
-  const bioTbl = document.createElement('table'); bioTbl.style.marginBottom = '14px';
-  const b1 = bioTbl.insertRow(); b1.insertCell().textContent = 'Nama Peserta Didik : ' + s.nama; b1.insertCell().textContent = 'Kelas / Fase : ' + (id.kelas || '-') + ' / ' + (id.fase || '-');
-  const b2 = bioTbl.insertRow(); b2.insertCell().textContent = 'NIS / NISN : ' + s.nisn; b2.insertCell().textContent = 'Semester : ' + (smtr === '1' ? '1 (Ganjil)' : '2 (Genap)');
-  const b3 = bioTbl.insertRow(); b3.insertCell().textContent = 'Agama : ' + (s.agama || 'Islam'); b3.insertCell().textContent = 'Tahun Ajaran : ' + (id.tapel || '-');
+  const bioTbl = document.createElement('table');
+  bioTbl.style.cssText = 'width:100%; border:none; margin-bottom:16px; font-size:0.9rem;';
+  const addBioRow = (l1, v1, l2, v2) => {
+    const r = bioTbl.insertRow();
+    [l1, ': ' + v1, l2, ': ' + v2].forEach((txt, idx) => {
+      const c = r.insertCell(); c.style.cssText = 'border:none; padding:3px 6px;' + (idx === 0 || idx === 2 ? 'width:18%;' : 'width:32%;');
+      c.textContent = txt;
+    });
+  };
+  addBioRow('Nama Peserta Didik', s.nama, 'Kelas', (id.kelas || '-').replace('Kelas ', ''));
+  addBioRow('NISN', s.nisn, 'Fase', (id.fase || '-').replace('Fase ', ''));
+  addBioRow('Sekolah', id.sekolah || '-', 'Semester', smtr === '1' ? '1 (Ganjil)' : '2 (Genap)');
+  addBioRow('Alamat', id.alamat || '-', 'Tahun Pelajaran', id.tapel || '-');
   area.appendChild(bioTbl);
 
   const tbl = document.createElement('table'); const hr = tbl.createTHead().insertRow();
-  const cols = isMI ? ['No', 'Mata Pelajaran (Kelompok A & B RDM)', 'Nilai', 'Predikat', 'Capaian Kompetensi'] : ['No', 'Mata Pelajaran', 'Nilai Akhir', 'Capaian Kompetensi'];
-  cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; hr.appendChild(th); });
+  const cols = isMI ? ['No', 'Mata Pelajaran', 'Nilai', 'Predikat', 'Capaian Kompetensi'] : ['No', 'Muatan Pelajaran', 'Nilai Akhir', 'Capaian Kompetensi'];
+  cols.forEach(c => { const th = document.createElement('th'); th.style.textAlign = 'center'; th.textContent = c; hr.appendChild(th); });
+
   const tb = tbl.createTBody();
-  appData.mapel.forEach((m, i) => {
-    const res = hitungNilaiAkhirSiswa(s.nisn, m.nama, smtr, s.agama || 'Islam');
-    const r = tb.insertRow(); r.insertCell().textContent = i + 1; r.insertCell().textContent = m.nama;
+  let noUrut = 1;
+  appData.mapel.forEach(m => {
+    const namaLower = m.nama.toLowerCase();
+    if (!isMI && namaLower.includes('pendidikan agama')) {
+      if (!namaLower.includes(agamaSiswa.toLowerCase())) return;
+    }
+    const labelMapelRapor = (!isMI && namaLower.includes('pendidikan agama')) ? 'Pendidikan Agama dan Budi Pekerti' : m.nama;
+    const res = hitungNilaiAkhirSiswa(s.nisn, m.nama, smtr, agamaSiswa);
+    const desk = formatDeskripsiDuaParagraf(s.nama, s.nisn, m.nama, smtr, agamaSiswa);
+
+    const r = tb.insertRow();
+    const cNo = r.insertCell(); cNo.textContent = noUrut++; cNo.style.textAlign = 'center';
+    r.insertCell().textContent = labelMapelRapor;
     const cNil = r.insertCell(); cNil.textContent = res.nilai; cNil.style.textAlign = 'center'; cNil.style.fontWeight = '700';
-    if (isMI) { const pHuruf = res.predikat === 'sangat baik' ? 'A' : res.predikat === 'baik' ? 'B' : res.predikat === 'cukup' ? 'C' : 'D'; const cP = r.insertCell(); cP.textContent = pHuruf; cP.style.textAlign = 'center'; }
-    r.insertCell().textContent = s.nama + ' ' + res.deskripsi.charAt(0).toLowerCase() + res.deskripsi.slice(1);
+    if (isMI) {
+      const pHuruf = res.predikat === 'sangat baik' ? 'A' : res.predikat === 'baik' ? 'B' : res.predikat === 'cukup' ? 'C' : 'D';
+      const cP = r.insertCell(); cP.textContent = pHuruf; cP.style.textAlign = 'center';
+    }
+    const cDesk = r.insertCell();
+    const divP1 = document.createElement('div'); divP1.textContent = desk.p1; divP1.style.paddingBottom = '6px';
+    cDesk.appendChild(divP1);
+    if (desk.p2) {
+      const divP2 = document.createElement('div'); divP2.textContent = desk.p2;
+      divP2.style.cssText = 'border-top:1px solid #cbd5e1; padding-top:6px; margin-top:4px;';
+      cDesk.appendChild(divP2);
+    }
   });
   area.appendChild(tbl);
 }
